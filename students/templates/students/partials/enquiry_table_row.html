@@ -1,85 +1,87 @@
-<tr>
-    <td style="white-space: nowrap;">{{ enquiry.created_at|date:"M d, Y" }}</td>
-    <td><strong style="color: #2c3e50;">{{ enquiry.application_number|default:"-" }}</strong></td>
-    <td>
-        <strong>{{ enquiry.name }}</strong><br>
-        <span style="color: #666; font-size: 0.9em;">📞 {{ enquiry.phone }}</span>
+<tr style="height: 48px;">
+    <td style="white-space: nowrap; padding: 6px 10px; font-size: 0.82rem; color: #475569;">{{ enquiry.created_at|date:"M d, Y" }}</td>
+    <td style="padding: 6px 10px;"><strong style="color: #0f172a; font-size: 0.85rem;">{{ enquiry.application_number|default:"-" }}</strong></td>
+    <td style="padding: 6px 10px;">
+        <strong style="color: #1e293b; font-size: 0.85rem;">{{ enquiry.name }}</strong>
+        <span style="color: #64748b; font-size: 0.78rem; display: block;">📞 {{ enquiry.phone }}</span>
     </td>
-    <td>{{ enquiry.course.name|default:"-" }}</td>
-    <td>
-        {{ enquiry.section.name|default:"-" }}
-    </td>
-    <td>{{ enquiry.district }}</td>
-    <td>
+    <td style="padding: 6px 10px; font-size: 0.82rem; color: #334155;">{{ enquiry.course.name|default:"-" }}</td>
+    <td style="padding: 6px 10px; font-size: 0.82rem; color: #475569;">{{ enquiry.section.name|default:"-" }}</td>
+    <td style="padding: 6px 10px; font-size: 0.82rem; color: #475569;">{{ enquiry.district }}</td>
+    <td style="padding: 6px 10px;">
         {% if enquiry.status == 'Pending' %}
-            <span class="status-badge status-warning">Pending</span>
+            <span class="badge" style="background-color: #fef3c7; color: #92400e; font-weight: 700; font-size: 0.72rem; padding: 0.2rem 0.5rem; border-radius: 4px;">Pending</span>
         {% elif enquiry.status == 'Received' %}
-            <span class="status-badge" style="background-color: #f39c12; color: white;">Received</span>
+            <span class="badge" style="background-color: #ffedd5; color: #9a3412; font-weight: 700; font-size: 0.72rem; padding: 0.2rem 0.5rem; border-radius: 4px;">Received</span>
         {% elif enquiry.status == 'Token Generated' %}
-            <span class="status-badge" style="background-color: #3498db; color: white; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.85em;">Interview Ready</span>
+            <span class="badge" style="background-color: #dbeafe; color: #1e40af; font-weight: 700; font-size: 0.72rem; padding: 0.2rem 0.5rem; border-radius: 4px;">Interview Ready</span>
         {% elif enquiry.status == 'Enrolled' %}
-            <span class="status-badge status-success">Enrolled</span>
+            <span class="badge" style="background-color: #dcfce7; color: #15803d; font-weight: 700; font-size: 0.72rem; padding: 0.2rem 0.5rem; border-radius: 4px;">Enrolled</span>
         {% else %}
-            <span class="status-badge status-danger">{{ enquiry.status }}</span>
+            <span class="badge bg-secondary" style="font-size: 0.72rem; padding: 0.2rem 0.5rem;">{{ enquiry.status }}</span>
         {% endif %}
     </td>
-    <td>
+    <td style="padding: 6px 10px; text-align: center;">
         {% if enquiry.token_number %}
-            <strong style="font-size: 1.2em; color: #2c3e50;">#{{ enquiry.token_number }}</strong>
+            <strong style="font-size: 0.95rem; color: #4f46e5;">#{{ enquiry.token_number }}</strong>
         {% else %}
-            <span style="color: #ccc;">-</span>
+            <span style="color: #cbd5e1;">-</span>
         {% endif %}
     </td>
-    <td>
-        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-            {% if enquiry.status == 'Pending' %}
-                <form action="{% url 'students:enquiry_mark_received' enquiry.pk %}" method="post" style="margin:0;">
-                    {% csrf_token %}
-                    <button type="submit" class="btn" style="background-color: #f39c12; color: white; padding: 0.4rem 0.8rem; font-size: 0.9em;" title="Acknowledge Application">📥 Mark Received</button>
-                </form>
-                <form action="{% url 'students:enquiry_generate_token' enquiry.pk %}" method="post" style="margin:0;">
-                    {% csrf_token %}
-                    <button type="submit" class="btn" style="background-color: #3498db; padding: 0.4rem 0.8rem; font-size: 0.9em;" title="Candidate Arrived - Generate Token">🎫 Generate Token</button>
-                </form>
-            {% elif enquiry.status == 'Received' %}
-                <form action="{% url 'students:enquiry_generate_token' enquiry.pk %}" method="post" style="margin:0;">
-                    {% csrf_token %}
-                    <button type="submit" class="btn" style="background-color: #3498db; padding: 0.4rem 0.8rem; font-size: 0.9em;" title="Candidate Arrived - Generate Token">🎫 Generate Token</button>
-                </form>
-            {% elif enquiry.status == 'Token Generated' %}
-                <form action="{% url 'students:enquiry_enroll' enquiry.pk %}" method="post" style="margin:0;">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-success" style="padding: 0.4rem 0.8rem; font-size: 0.9em;" title="Interview Passed - Enroll Student" onclick="return confirm('Are you sure you want to enroll {{ enquiry.name }}? This will create an active Student profile.');">✅ Enroll</button>
-                </form>
-                <a href="{% url 'students:enquiry_token_print' enquiry.pk %}" class="btn" style="background-color: #95a5a6; padding: 0.4rem 0.8rem; font-size: 0.9em;" target="_blank">🖨️ Print Token</a>
-            {% elif enquiry.status == 'Enrolled' %}
-                <span style="color: #27ae60; font-weight: bold; margin-right: 0.5rem;">✔ Application Complete</span>
-            {% elif enquiry.status == 'Rejected' %}
-                <span style="color: #c0392b; font-weight: bold; margin-right: 0.5rem;">❌ Application Rejected</span>
-            {% endif %}
-            
-            <a href="{{ enquiry.whatsapp_url }}" 
-               class="btn" style="background-color: #25D366; color: white; font-size: 0.9em; padding: 0.4rem 0.8rem; display: inline-flex; align-items: center; gap: 0.4rem;" target="_blank" title="Send WhatsApp Update">
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
-                  <path d="M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.9 7.9 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.9 7.9 0 0 0 13.6 2.326zM7.994 14.521a6.6 6.6 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.56 6.56 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592"/>
-                </svg>
-                WhatsApp
-            </a>
+    <td style="padding: 6px 10px; text-align: center;">
+        <!-- Compact Actions Dropdown to keep row height small -->
+        <div class="enquiry-actions-dropdown">
+            <button type="button" class="enquiry-dropdown-toggle" onclick="toggleEnquiryMenu(event, 'dropdown-{{ enquiry.pk }}')">
+                <span>Actions</span>
+                <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem;"></i>
+            </button>
+            <div id="dropdown-{{ enquiry.pk }}" class="enquiry-dropdown-menu">
+                {% if enquiry.status == 'Pending' %}
+                    <form action="{% url 'students:enquiry_mark_received' enquiry.pk %}" method="post" style="margin: 0;">
+                        {% csrf_token %}
+                        <button type="submit" class="dropdown-item">
+                            <i class="fa-solid fa-inbox text-warning"></i> Mark Received
+                        </button>
+                    </form>
+                    <form action="{% url 'students:enquiry_generate_token' enquiry.pk %}" method="post" style="margin: 0;">
+                        {% csrf_token %}
+                        <button type="submit" class="dropdown-item">
+                            <i class="fa-solid fa-ticket text-primary"></i> Generate Token
+                        </button>
+                    </form>
+                {% elif enquiry.status == 'Received' %}
+                    <form action="{% url 'students:enquiry_generate_token' enquiry.pk %}" method="post" style="margin: 0;">
+                        {% csrf_token %}
+                        <button type="submit" class="dropdown-item">
+                            <i class="fa-solid fa-ticket text-primary"></i> Generate Token
+                        </button>
+                    </form>
+                {% elif enquiry.status == 'Token Generated' %}
+                    <form action="{% url 'students:enquiry_enroll' enquiry.pk %}" method="post" style="margin: 0;">
+                        {% csrf_token %}
+                        <button type="submit" class="dropdown-item text-success" onclick="return confirm('Are you sure you want to enroll {{ enquiry.name }}? This will create an active Student profile.');">
+                            <i class="fa-solid fa-circle-check"></i> Enroll Student
+                        </button>
+                    </form>
+                    <a href="{% url 'students:enquiry_token_print' enquiry.pk %}" class="dropdown-item" target="_blank">
+                        <i class="fa-solid fa-print"></i> Print Token
+                    </a>
+                {% endif %}
 
-            <a href="{% url 'students:enquiry_edit' enquiry.pk %}" class="btn" style="background-color: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; font-size: 0.9em; padding: 0.4rem 0.8rem; display: inline-flex; align-items: center; gap: 0.4rem;" title="Edit Enquiry">
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
-                    <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/>
-                </svg>
-                Edit
-            </a>
+                <a href="{{ enquiry.whatsapp_url }}" class="dropdown-item text-success" target="_blank">
+                    <i class="fa-brands fa-whatsapp"></i> WhatsApp Notify
+                </a>
 
-            <a href="{% url 'students:enquiry_delete' enquiry.pk %}" class="btn" style="background-color: #fff1f2; color: #be123c; border: 1px solid #fecdd3; font-size: 0.9em; padding: 0.4rem 0.8rem; display: inline-flex; align-items: center; gap: 0.4rem;" title="Delete Enquiry">
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
-                    <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
-                    <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
-                </svg>
-                Delete
-            </a>
+                <a href="{% url 'students:enquiry_edit' enquiry.pk %}" class="dropdown-item">
+                    <i class="fa-solid fa-pen-to-square text-secondary"></i> Edit Details
+                </a>
+
+                <div class="dropdown-divider"></div>
+
+                <a href="{% url 'students:enquiry_delete' enquiry.pk %}" class="dropdown-item text-danger">
+                    <i class="fa-solid fa-trash"></i> Delete
+                </a>
+            </div>
         </div>
     </td>
 </tr>
