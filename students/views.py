@@ -7,6 +7,7 @@ from django.db import models
 from django.db.models import Q, Count
 from django.utils import timezone
 from django.http import JsonResponse, HttpResponse
+from django.views.decorators.http import require_POST
 from datetime import date, datetime
 from django.db.models import Max
 
@@ -6994,18 +6995,31 @@ def subject_delete(request, pk):
 def enquiry_create_view(request):
     """Public or admin view to submit a new enquiry"""
     from .forms import EnquiryForm
-    from .models import Division, AcademicYear
+    from .models import Division, AcademicYear, GlobalSettings
     import json
+    
+    global_settings = GlobalSettings.load()
+    admission_year = global_settings.admission_academic_year or AcademicYear.objects.filter(is_active=True).first()
+
+    # If admissions are closed
+    if not global_settings.is_admission_open:
+        return render(request, 'students/enquiry_closed.html', {
+            'admission_year': admission_year,
+            'global_settings': global_settings
+        })
     
     if request.method == 'POST':
         form = EnquiryForm(request.POST)
         if form.is_valid():
             enquiry = form.save(commit=False)
             
-            # Auto-assign the active academic year for the selected section (or globally)
-            active_year = AcademicYear.objects.filter(is_active=True).first()
-            if active_year:
-                enquiry.academic_year = active_year
+            # Explicitly bind to the current admission academic year
+            if admission_year:
+                enquiry.academic_year = admission_year
+            else:
+                active_year = AcademicYear.objects.filter(is_active=True).first()
+                if active_year:
+                    enquiry.academic_year = active_year
                 
             enquiry.save()
             return redirect('students:enquiry_success', application_number=enquiry.application_number)
@@ -7018,7 +7032,9 @@ def enquiry_create_view(request):
         
     return render(request, 'students/enquiry_form.html', {
         'form': form,
-        'divisions_json': divisions_json
+        'divisions_json': divisions_json,
+        'admission_year': admission_year,
+        'global_settings': global_settings
     })
 
 def enquiry_success_view(request, application_number):
@@ -7060,14 +7076,38 @@ def enquiry_status_view(request):
 
 
 def enquiry_list_view(request):
-    """Dashboard to list all enquiries in tabbed tables"""
-    from .models import Enquiry, GlobalSettings
+    """Dashboard to list enquiries segmented by academic year"""
+    from .models import Enquiry, GlobalSettings, AcademicYear
     import urllib.parse
     
-    # Base query ordered by newest
-    all_enquiries = Enquiry.objects.all().order_by('-created_at')
     global_settings = GlobalSettings.load()
     template = global_settings.whatsapp_message_template
+
+    # Fetch all academic years that have enquiries, plus any active/admission years
+    all_years = list(AcademicYear.objects.all().order_by('-start_date', '-name'))
+    
+    # Determine default selected year: from GET param or global admission year or active year
+    selected_year_id = request.GET.get('academic_year')
+    current_adm_year = global_settings.admission_academic_year or AcademicYear.objects.filter(is_active=True).first()
+
+    selected_year = None
+    if selected_year_id:
+        if selected_year_id == 'all':
+            selected_year = 'all'
+        else:
+            try:
+                selected_year = AcademicYear.objects.filter(id=int(selected_year_id)).first()
+            except (ValueError, TypeError):
+                selected_year = current_adm_year
+    else:
+        selected_year = current_adm_year or (all_years[0] if all_years else None)
+
+    # Base query filtered by selected academic year
+    enquiries_qs = Enquiry.objects.all().select_related('course', 'section', 'academic_year').order_by('-created_at')
+    if selected_year and selected_year != 'all':
+        enquiries_qs = enquiries_qs.filter(academic_year=selected_year)
+
+    all_enquiries = list(enquiries_qs)
     
     # Pre-compute WhatsApp URLs per enquiry to keep templates clean
     for enquiry in all_enquiries:
@@ -7079,29 +7119,94 @@ def enquiry_list_view(request):
         )
         enquiry.whatsapp_url = f"https://wa.me/{urllib.parse.urlencode({'phone': enquiry.phone})[6:]}?text={urllib.parse.quote(message)}"
 
+    # Check if current view is an archive (past year)
+    is_archive = False
+    if selected_year and selected_year != 'all':
+        if current_adm_year and selected_year.id != current_adm_year.id:
+            is_archive = True
+
     # Separate querysets for tabs
     pending_enquiries = [e for e in all_enquiries if e.status == 'Pending']
     received_enquiries = [e for e in all_enquiries if e.status == 'Received']
     token_enquiries = [e for e in all_enquiries if e.status == 'Token Generated']
     enrolled_enquiries = [e for e in all_enquiries if e.status == 'Enrolled']
 
+    # Total counts per academic year for badge counters
+    year_stats = []
+    for y in all_years:
+        count = Enquiry.objects.filter(academic_year=y).count()
+        is_cur = (current_adm_year and y.id == current_adm_year.id)
+        year_stats.append({
+            'year': y,
+            'count': count,
+            'is_current': is_cur
+        })
+
     return render(request, 'students/enquiry_list.html', {
         'pending_enquiries': pending_enquiries,
         'received_enquiries': received_enquiries,
         'token_enquiries': token_enquiries,
         'enrolled_enquiries': enrolled_enquiries,
-        'global_settings': global_settings
+        'global_settings': global_settings,
+        'all_years': all_years,
+        'year_stats': year_stats,
+        'selected_year': selected_year,
+        'current_adm_year': current_adm_year,
+        'is_archive': is_archive,
+        'total_count': len(all_enquiries)
     })
+
+
+@role_required(['admin'])
+@require_POST
+def enquiry_toggle_admission_view(request):
+    """Toggle admission form open/closed status"""
+    from .models import GlobalSettings
+    settings = GlobalSettings.load()
+    settings.is_admission_open = not settings.is_admission_open
+    settings.save()
+    status_str = "OPEN (Accepting Applications)" if settings.is_admission_open else "CLOSED (Applications Suspended)"
+    messages.success(request, f"Admission Form status updated to: {status_str}")
+    return redirect('students:enquiry_list')
+
+
+@role_required(['admin'])
+@require_POST
+def enquiry_set_admission_year_view(request):
+    """Set the active academic year for admissions"""
+    from .models import GlobalSettings, AcademicYear
+    year_id = request.POST.get('admission_year_id')
+    settings = GlobalSettings.load()
+    if year_id:
+        ay = AcademicYear.objects.filter(id=year_id).first()
+        if ay:
+            settings.admission_academic_year = ay
+            settings.save()
+            messages.success(request, f"Active Admission Academic Year updated to: {ay.name}")
+    return redirect('students:enquiry_list')
 
 
 @role_required(['admin', 'teacher', 'ntstaff'])
 def enquiry_print_list_view(request):
-    """Renders a clean, print-friendly list of all enquiries"""
-    from .models import Enquiry
-    enquiries = Enquiry.objects.all().order_by('-created_at')
+    """Renders a clean, print-friendly list of enquiries for the selected year"""
+    from .models import Enquiry, AcademicYear
+    selected_year_id = request.GET.get('academic_year')
+    enquiries = Enquiry.objects.all().select_related('course', 'section', 'academic_year').order_by('-created_at')
+    
+    selected_year_name = "All Records"
+    if selected_year_id and selected_year_id != 'all':
+        try:
+            ay = AcademicYear.objects.filter(id=int(selected_year_id)).first()
+            if ay:
+                enquiries = enquiries.filter(academic_year=ay)
+                selected_year_name = ay.name
+        except (ValueError, TypeError):
+            pass
+
     return render(request, 'students/enquiry_print_list.html', {
         'enquiries': enquiries,
-        'today': timezone.now()
+        'today': timezone.now(),
+        'selected_year_name': selected_year_name
     })
 
 def enquiry_generate_token_view(request, pk):

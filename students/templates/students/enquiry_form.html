@@ -26,8 +26,17 @@
 
 {% block content %}
 <div class="card" style="max-width: 600px; margin: 0 auto;">
-    <h2 style="margin-bottom: 0.5rem;">New Student Enquiry</h2>
-    <p style="color: #666; margin-bottom: 2rem;">Register a new prospective student enquiry and their desired course.</p>
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
+        <div>
+            <h2 style="margin: 0 0 0.25rem 0;">New Student Enquiry</h2>
+            <p style="color: #666; margin: 0;">Register prospective student enquiry and desired course.</p>
+        </div>
+        {% if admission_year %}
+        <span class="badge" style="background: #e0e7ff; color: #4338ca; font-weight: 800; font-size: 0.8rem; padding: 0.35rem 0.75rem; border-radius: 999px; border: 1px solid #c7d2fe;">
+            Academic Year: {{ admission_year.name }}
+        </span>
+        {% endif %}
+    </div>
     
     <form method="post">
         {% csrf_token %}

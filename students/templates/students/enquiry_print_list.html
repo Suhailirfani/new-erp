@@ -41,7 +41,8 @@
 
     <div class="print-header">
         <h1 style="margin: 0 0 5px 0;">Applicant List</h1>
-        <p style="margin: 0; color: #444;">Generated on: {{ today|date:"M d, Y" }}</p>
+        <p style="margin: 0; color: #444; font-weight: bold;">Academic Year: {{ selected_year_name }}</p>
+        <p style="margin: 3px 0 0 0; color: #666; font-size: 11px;">Generated on: {{ today|date:"M d, Y h:i A" }}</p>
     </div>
 
     <table>

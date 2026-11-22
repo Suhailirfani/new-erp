@@ -626,6 +626,18 @@ class GlobalSettings(models.Model):
         help_text="Available placeholders: {name}, {app_no}, {status_link}"
     )
     suspend_student_fees = models.BooleanField(default=False, help_text="Suspend student portal fee section for maintenance")
+    admission_academic_year = models.ForeignKey(
+        'AcademicYear',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='admissions_active_setting',
+        help_text="Current academic year for open admissions/enquiry form"
+    )
+    is_admission_open = models.BooleanField(
+        default=True,
+        help_text="Enable or disable public online admission application form"
+    )
 
     def save(self, *args, **kwargs):
         self.pk = 1 # Ensure only one instance exists
