@@ -194,52 +194,89 @@
         </div>
 
         <!-- 2. MOBILE VIEW LAYOUT (CARDS LIST) - NO SIDE SCROLLING -->
-        <div class="mobile-cards-wrapper">
-            {% for student in students %}
-            <div class="student-mobile-card" data-student-id="{{ student.id }}" data-search="{{ student.full_name|lower }} {{ student.student_id|lower }}" style="background: white; border-radius: 16px; padding: 1.25rem; border: 1px solid #cbd5e1; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem;">
-                <!-- Header: Student Name & ID -->
-                <div style="border-bottom: 1px solid #cbd5e1; padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
-                    <div style="min-width: 0; flex: 1;">
-                        <div style="font-weight: 700; color: #1e293b; font-size: 1.1rem; line-height: 1.2; word-wrap: break-word; overflow-wrap: break-word;">{{ student.full_name }}</div>
-                        <div style="font-size: 0.8rem; color: #64748b; margin-top: 4px;">ID: {{ student.student_id }}</div>
-                    </div>
-                    <span style="background: #f1f5f9; color: #475569; padding: 0.25rem 0.5rem; border-radius: 6px; font-size: 0.75rem; font-weight: 700;">
-                        #{{ forloop.counter }}
-                    </span>
-                </div>
-                
-                <!-- Subject Marks Input Fields -->
-                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-                    {% for subject in subjects %}
-                    <div style="display: flex; justify-content: space-between; align-items: center; background: #f8fafc; padding: 0.6rem 0.8rem; border-radius: 8px; border: 1px solid #e2e8f0;">
-                        <div>
-                            <div style="font-weight: 700; color: #334155; font-size: 0.9rem;">{{ subject.name }}</div>
-                            <span style="font-size: 0.75rem; color: #64748b;">
-                                Max: <span id="span_max_{{ subject.id }}">{{ subject.effective_max_marks|floatformat:0 }}</span>
-                            </span>
+        <div class="mobile-cards-wrapper {% if subjects|length == 1 %}single-subject-mobile-list{% endif %}">
+            {% if subjects|length == 1 %}
+                {% with subject=subjects.0 %}
+                {% for student in students %}
+                <div class="student-mobile-card" data-student-id="{{ student.id }}" data-search="{{ student.full_name|lower }} {{ student.student_id|lower }}" style="background: white; border-radius: 10px; padding: 0.65rem 0.85rem; border: 1px solid #cbd5e1; box-shadow: 0 2px 4px rgba(0,0,0,0.02); display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 0.75rem;">
+                    <!-- Left: Sl + Student Name & ID -->
+                    <div style="display: flex; align-items: center; gap: 0.55rem; min-width: 0; flex: 1;">
+                        <span style="background: #f1f5f9; color: #475569; padding: 0.2rem 0.45rem; border-radius: 6px; font-size: 0.72rem; font-weight: 700; flex-shrink: 0;">
+                            #{{ forloop.counter }}
+                        </span>
+                        <div style="min-width: 0; flex: 1;">
+                            <div style="font-weight: 700; color: #1e293b; font-size: 0.95rem; line-height: 1.2; word-wrap: break-word; overflow-wrap: break-word;">{{ student.full_name }}</div>
+                            <div style="font-size: 0.72rem; color: #64748b; margin-top: 2px;">ID: {{ student.student_id }}</div>
                         </div>
-                        
-                        {% with student_marks=existing_marks|get_item:student.id %}
-                            {% with current_mark=student_marks|get_item:subject.id %}
-                            <input type="text" 
-                                   id="mob_marks_{{ student.id }}_{{ subject.id }}" 
-                                   name="marks_{{ student.id }}_{{ subject.id }}"
-                                   data-student-id="{{ student.id }}"
-                                   data-subject-id="{{ subject.id }}"
-                                   data-student-name="{{ student.full_name }}"
-                                   data-subject-name="{{ subject.name }}"
-                                   value="{% if current_mark is not None %}{{ current_mark }}{% endif %}" 
-                                   placeholder="- (or A)" 
-                                   style="width: 90px; padding: 0.5rem; text-align: center; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; font-weight: bold; touch-action: manipulation;
-                                          {% if current_mark == 'AB' %}background-color: #fee2e2; color: #dc2626; border-color: #fca5a5;{% elif current_mark is not None %}background-color: #f0f9ff; border-color: #bce8f1;{% endif %}"
-                                   autocomplete="off">
-                            {% endwith %}
-                        {% endwith %}
                     </div>
-                    {% endfor %}
+
+                    <!-- Right: Direct Mark Input Field -->
+                    {% with student_marks=existing_marks|get_item:student.id %}
+                        {% with current_mark=student_marks|get_item:subject.id %}
+                        <input type="text"
+                               id="mob_marks_{{ student.id }}_{{ subject.id }}"
+                               name="marks_{{ student.id }}_{{ subject.id }}"
+                               data-student-id="{{ student.id }}"
+                               data-subject-id="{{ subject.id }}"
+                               data-student-name="{{ student.full_name }}"
+                               data-subject-name="{{ subject.name }}"
+                               value="{% if current_mark is not None %}{{ current_mark }}{% endif %}"
+                               placeholder="- (or A)"
+                               style="width: 86px; flex-shrink: 0; padding: 0.45rem; text-align: center; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; font-weight: bold; touch-action: manipulation;
+                                      {% if current_mark == 'AB' %}background-color: #fee2e2; color: #dc2626; border-color: #fca5a5;{% elif current_mark is not None %}background-color: #f0f9ff; border-color: #bce8f1;{% endif %}"
+                               autocomplete="off">
+                        {% endwith %}
+                    {% endwith %}
                 </div>
-            </div>
-            {% endfor %}
+                {% endfor %}
+                {% endwith %}
+            {% else %}
+                {% for student in students %}
+                <div class="student-mobile-card" data-student-id="{{ student.id }}" data-search="{{ student.full_name|lower }} {{ student.student_id|lower }}" style="background: white; border-radius: 16px; padding: 1.25rem; border: 1px solid #cbd5e1; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem;">
+                    <!-- Header: Student Name & ID -->
+                    <div style="border-bottom: 1px solid #cbd5e1; padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
+                        <div style="min-width: 0; flex: 1;">
+                            <div style="font-weight: 700; color: #1e293b; font-size: 1.1rem; line-height: 1.2; word-wrap: break-word; overflow-wrap: break-word;">{{ student.full_name }}</div>
+                            <div style="font-size: 0.8rem; color: #64748b; margin-top: 4px;">ID: {{ student.student_id }}</div>
+                        </div>
+                        <span style="background: #f1f5f9; color: #475569; padding: 0.25rem 0.5rem; border-radius: 6px; font-size: 0.75rem; font-weight: 700;">
+                            #{{ forloop.counter }}
+                        </span>
+                    </div>
+                    
+                    <!-- Subject Marks Input Fields -->
+                    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                        {% for subject in subjects %}
+                        <div style="display: flex; justify-content: space-between; align-items: center; background: #f8fafc; padding: 0.6rem 0.8rem; border-radius: 8px; border: 1px solid #e2e8f0;">
+                            <div>
+                                <div style="font-weight: 700; color: #334155; font-size: 0.9rem;">{{ subject.name }}</div>
+                                <span style="font-size: 0.75rem; color: #64748b;">
+                                    Max: <span id="span_max_{{ subject.id }}">{{ subject.effective_max_marks|floatformat:0 }}</span>
+                                </span>
+                            </div>
+                            
+                            {% with student_marks=existing_marks|get_item:student.id %}
+                                {% with current_mark=student_marks|get_item:subject.id %}
+                                <input type="text" 
+                                       id="mob_marks_{{ student.id }}_{{ subject.id }}" 
+                                       name="marks_{{ student.id }}_{{ subject.id }}"
+                                       data-student-id="{{ student.id }}"
+                                       data-subject-id="{{ subject.id }}"
+                                       data-student-name="{{ student.full_name }}"
+                                       data-subject-name="{{ subject.name }}"
+                                       value="{% if current_mark is not None %}{{ current_mark }}{% endif %}" 
+                                       placeholder="- (or A)" 
+                                       style="width: 90px; padding: 0.5rem; text-align: center; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; font-weight: bold; touch-action: manipulation;
+                                              {% if current_mark == 'AB' %}background-color: #fee2e2; color: #dc2626; border-color: #fca5a5;{% elif current_mark is not None %}background-color: #f0f9ff; border-color: #bce8f1;{% endif %}"
+                                       autocomplete="off">
+                                {% endwith %}
+                            {% endwith %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            {% endif %}
             <div id="mobile_no_search_results" style="display: none; text-align: center; padding: 2rem; background: #f8fafc; border-radius: 12px; border: 1px dashed #cbd5e1; color: #64748b; font-weight: 600;">
                 🔍 No matching students found.
             </div>
@@ -551,6 +588,9 @@
             display: flex;
             flex-direction: column;
             gap: 1rem;
+        }
+        .mobile-cards-wrapper.single-subject-mobile-list {
+            gap: 0.45rem;
         }
 
         .mobile-cards-wrapper input,
