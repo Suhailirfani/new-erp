@@ -90,6 +90,27 @@
         </div>
         
         {% if subjects and students %}
+
+        <!-- Instant Student Search Bar (Desktop & Mobile) -->
+        <div class="student-search-bar" style="margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; background: #f8fafc; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid #cbd5e1;">
+            <div style="position: relative; flex: 1; min-width: 220px; display: flex; align-items: center;">
+                <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; color: #64748b; font-size: 0.9rem; pointer-events: none;"></i>
+                <input type="text"
+                       id="student_search_input"
+                       placeholder="Search student by name or ID..."
+                       autocomplete="off"
+                       style="width: 100%; padding: 0.55rem 2.2rem 0.55rem 2.2rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; background: #ffffff; color: #0f172a;">
+                <button type="button"
+                        id="student_search_clear"
+                        title="Clear search"
+                        style="display: none; position: absolute; right: 8px; background: #e2e8f0; color: #475569; border: none; border-radius: 50%; width: 22px; height: 22px; font-size: 0.75rem; font-weight: bold; cursor: pointer; align-items: center; justify-content: center; padding: 0; line-height: 1;">
+                    ✕
+                </button>
+            </div>
+            <div id="student_search_count" style="font-size: 0.85rem; font-weight: 700; color: #475569; white-space: nowrap;">
+                Showing {{ students|length }} of {{ students|length }} student(s)
+            </div>
+        </div>
         
         <!-- Mobile Max Marks Editor - displayed only on mobile -->
         <div class="mobile-max-marks-card">
@@ -134,7 +155,7 @@
                 </thead>
                 <tbody>
                     {% for student in students %}
-                    <tr style="background-color: {% cycle '#ffffff' '#f9f9f9' %}; border-bottom: 1px solid #eee;">
+                    <tr class="student-mark-row" data-student-id="{{ student.id }}" data-search="{{ student.full_name|lower }} {{ student.student_id|lower }}" style="background-color: {% cycle '#ffffff' '#f9f9f9' %}; border-bottom: 1px solid #eee;">
                         <td style="padding: 0.4rem 0.5rem; text-align: left; border: 1px solid #eee; position: sticky; left: 0; background-color: inherit; z-index: 5;">
                             {{ forloop.counter }}
                         </td>
@@ -166,6 +187,11 @@
                         {% endfor %}
                     </tr>
                     {% endfor %}
+                    <tr id="desktop_no_search_results" style="display: none;">
+                        <td colspan="{{ subjects|length|add:2 }}" style="text-align: center; padding: 2rem; color: #64748b; font-weight: 600;">
+                            🔍 No matching students found.
+                        </td>
+                    </tr>
                 </tbody>
             </table>
         </div>
@@ -173,7 +199,7 @@
         <!-- 2. MOBILE VIEW LAYOUT (CARDS LIST) - NO SIDE SCROLLING -->
         <div class="mobile-cards-wrapper">
             {% for student in students %}
-            <div class="student-mobile-card" style="background: white; border-radius: 16px; padding: 1.25rem; border: 1px solid #cbd5e1; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem;">
+            <div class="student-mobile-card" data-student-id="{{ student.id }}" data-search="{{ student.full_name|lower }} {{ student.student_id|lower }}" style="background: white; border-radius: 16px; padding: 1.25rem; border: 1px solid #cbd5e1; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem;">
                 <!-- Header: Student Name & ID -->
                 <div style="border-bottom: 1px solid #cbd5e1; padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
                     <div style="min-width: 0; flex: 1;">
@@ -217,6 +243,9 @@
                 </div>
             </div>
             {% endfor %}
+            <div id="mobile_no_search_results" style="display: none; text-align: center; padding: 2rem; background: #f8fafc; border-radius: 12px; border: 1px dashed #cbd5e1; color: #64748b; font-weight: 600;">
+                🔍 No matching students found.
+            </div>
         </div>
         
         <!-- Desktop Submit -->
@@ -433,11 +462,13 @@
 </style>
 
 <script>
-    // Navigate inputs with arrow keys and Enter like Excel (Desktop)
+    // Navigate inputs with arrow keys and Enter like Excel (Desktop - visible rows only)
     document.addEventListener('keydown', function(e) {
         if (!e.target.matches('td input')) return;
         
-        const inputs = Array.from(document.querySelectorAll('td input'));
+        const inputs = Array.from(document.querySelectorAll('tr.student-mark-row'))
+            .filter(row => row.style.display !== 'none')
+            .flatMap(row => Array.from(row.querySelectorAll('td input')));
         const cols = document.querySelector('thead tr').children.length - 2; // Subtract SlNo and Name cols
         const currentIdx = inputs.indexOf(e.target);
         let nextIdx = -1;
@@ -555,6 +586,101 @@
     }
 
     document.addEventListener('DOMContentLoaded', function() {
+        // Ultra-fast Instant Student Search (filters on every single keystroke)
+        const searchInput = document.getElementById('student_search_input');
+        const searchClear = document.getElementById('student_search_clear');
+        const searchCount = document.getElementById('student_search_count');
+        const desktopEmptyRow = document.getElementById('desktop_no_search_results');
+        const mobileEmptyCard = document.getElementById('mobile_no_search_results');
+
+        if (searchInput) {
+            const desktopRows = Array.from(document.querySelectorAll('tr.student-mark-row'));
+            const mobileCards = Array.from(document.querySelectorAll('.student-mobile-card'));
+            const cardByStudentId = new Map();
+            mobileCards.forEach(card => cardByStudentId.set(card.dataset.studentId, card));
+
+            // Pre-index student DOM nodes and normalized search strings for O(N) sub-millisecond filtering
+            const indexedStudents = desktopRows.map(row => ({
+                row: row,
+                card: cardByStudentId.get(row.dataset.studentId) || null,
+                text: (row.dataset.search || '').toLowerCase()
+            }));
+            const totalStudents = indexedStudents.length;
+
+            function runStudentSearch() {
+                const rawQuery = searchInput.value;
+                const query = rawQuery.trim().toLowerCase();
+                if (searchClear) {
+                    searchClear.style.display = rawQuery.length > 0 ? 'flex' : 'none';
+                }
+
+                const tokens = query ? query.split(/\s+/) : [];
+                let visibleCount = 0;
+
+                for (let i = 0; i < totalStudents; i++) {
+                    const item = indexedStudents[i];
+                    let matched = true;
+                    for (let t = 0; t < tokens.length; t++) {
+                        if (item.text.indexOf(tokens[t]) === -1) {
+                            matched = false;
+                            break;
+                        }
+                    }
+
+                    if (matched) {
+                        item.row.style.display = '';
+                        if (item.card) item.card.style.display = 'flex';
+                        visibleCount++;
+                    } else {
+                        item.row.style.display = 'none';
+                        if (item.card) item.card.style.display = 'none';
+                    }
+                }
+
+                if (desktopEmptyRow) {
+                    desktopEmptyRow.style.display = visibleCount === 0 ? '' : 'none';
+                }
+                if (mobileEmptyCard) {
+                    mobileEmptyCard.style.display = visibleCount === 0 ? 'block' : 'none';
+                }
+                if (searchCount) {
+                    searchCount.textContent = `Showing ${visibleCount} of ${totalStudents} student(s)`;
+                }
+            }
+
+            searchInput.addEventListener('input', runStudentSearch);
+
+            // Prevent Enter from submitting the mark form; jump to first visible mark input instead
+            searchInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const isMobile = window.innerWidth <= 768;
+                    for (let i = 0; i < indexedStudents.length; i++) {
+                        if (indexedStudents[i].row.style.display !== 'none') {
+                            const container = isMobile ? indexedStudents[i].card : indexedStudents[i].row;
+                            const firstInput = container && container.querySelector('input[type="text"]');
+                            if (firstInput) {
+                                firstInput.focus();
+                                firstInput.select();
+                            }
+                            break;
+                        }
+                    }
+                } else if (e.key === 'Escape') {
+                    searchInput.value = '';
+                    runStudentSearch();
+                }
+            });
+
+            if (searchClear) {
+                searchClear.addEventListener('click', function() {
+                    searchInput.value = '';
+                    runStudentSearch();
+                    searchInput.focus();
+                });
+            }
+        }
+
         const markForm = document.querySelector('form');
         if (markForm) {
             markForm.addEventListener('submit', function() {
