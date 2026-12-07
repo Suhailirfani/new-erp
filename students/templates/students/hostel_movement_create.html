@@ -68,14 +68,27 @@
                     </button>
                 </div>
 
-                <select name="student" id="createStudentSelect" required onchange="checkAwayStatus('createStudentSelect', 'createAwayWarning', 'createAwayWarningText', 'createAwayReturnLink', 'createSubmitBtn')" style="border-radius: 12px; padding: 0.75rem 1rem; font-size: 0.95rem; font-weight: 600; width: 100%;">
-                    <option value="">-- Choose Hostel Student --</option>
-                    {% for st in hostel_students %}
-                    <option value="{{ st.id }}" data-search="{{ st.full_name|lower }} {{ st.student_id|lower }} {{ st.class_name|lower }}" {% if st.id in away_student_ids %}data-away="1"{% endif %} {% if request.GET.student == st.id|stringformat:'s' %}selected{% endif %}>
-                        {{ st.full_name }} ({{ st.student_id }}) - {{ st.class_name }}{% if st.id in away_student_ids %} [⚠️ CURRENTLY AWAY]{% endif %}
-                    </option>
-                    {% endfor %}
-                </select>
+                <div style="display: flex; gap: 0.45rem; align-items: stretch;">
+                    <select name="student" id="createStudentSelect" onchange="checkAwayStatus('createStudentSelect', 'createAwayWarning', 'createAwayWarningText', 'createAwayReturnLink', 'createSubmitBtn')" style="border-radius: 12px; padding: 0.7rem 0.9rem; font-size: 0.95rem; font-weight: 600; flex: 1; min-width: 0;">
+                        <option value="">-- Choose Hostel Student --</option>
+                        {% for st in hostel_students %}
+                        <option value="{{ st.id }}" data-name="{{ st.full_name }} ({{ st.student_id }})" data-search="{{ st.full_name|lower }} {{ st.student_id|lower }} {{ st.class_name|lower }}" {% if st.id in away_student_ids %}data-away="1"{% endif %} {% if request.GET.student == st.id|stringformat:'s' %}selected{% endif %}>
+                            {{ st.full_name }} ({{ st.student_id }}) - {{ st.class_name }}{% if st.id in away_student_ids %} [⚠️ CURRENTLY AWAY]{% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <button type="button" onclick="addCreateStudent()" class="btn btn-outline-primary" style="margin: 0; width: auto !important; flex-shrink: 0; border-radius: 12px; padding: 0.65rem 1rem; font-size: 0.85rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; background: #ffffff;">
+                        <i class="fa-solid fa-user-plus"></i> Add Student
+                    </button>
+                </div>
+
+                <!-- Selected Students Chips (Multiple students going with same parent) -->
+                <div id="createSelectedStudentsWrap" style="display: none; margin-top: 0.6rem; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 12px; padding: 0.65rem 0.85rem;">
+                    <div style="font-size: 0.74rem; font-weight: 800; color: #4338ca; margin-bottom: 0.4rem; text-transform: uppercase; letter-spacing: 0.03em;">
+                        <i class="fa-solid fa-users"></i> Selected Students (<span id="createSelectedCount">0</span>)
+                    </div>
+                    <div id="createSelectedChips" style="display: flex; flex-wrap: wrap; gap: 0.4rem;"></div>
+                </div>
 
                 <!-- Away Warning Banner -->
                 <div id="createAwayWarning" style="display: none; background: #fef2f2; border: 1.5px solid #f87171; border-radius: 12px; padding: 0.85rem 1rem; margin-top: 0.65rem; color: #991b1b; font-size: 0.88rem;">
@@ -132,13 +145,83 @@
 
 <script>
     const awayStudentsData = {{ away_students_json|safe }};
+    let createSelectedStudents = [];
+
+    function updateCreateSubmitState() {
+        const select = document.getElementById('createStudentSelect');
+        const btn = document.getElementById('createSubmitBtn');
+        const wrap = document.getElementById('createSelectedStudentsWrap');
+        const countEl = document.getElementById('createSelectedCount');
+        const chipsEl = document.getElementById('createSelectedChips');
+        if (!chipsEl || !wrap) return;
+
+        chipsEl.innerHTML = '';
+        createSelectedStudents.forEach(item => {
+            const chip = document.createElement('span');
+            chip.style.cssText = 'display: inline-flex; align-items: center; gap: 0.35rem; background: #ffffff; border: 1px solid #a5b4fc; color: #312e81; padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700;';
+            chip.innerHTML = `${item.label} <input type="hidden" name="students" value="${item.id}"><button type="button" onclick="removeCreateStudent('${item.id}')" style="background: none; border: none; color: #dc2626; cursor: pointer; font-weight: 800; padding: 0 2px; line-height: 1;">&times;</button>`;
+            chipsEl.appendChild(chip);
+        });
+
+        wrap.style.display = createSelectedStudents.length > 0 ? 'block' : 'none';
+        if (countEl) countEl.textContent = createSelectedStudents.length;
+
+        const currentSelected = select ? select.value : '';
+        const currentIsAway = currentSelected && awayStudentsData && awayStudentsData[currentSelected];
+        let totalReady = createSelectedStudents.length;
+        if (currentSelected && !currentIsAway && !createSelectedStudents.some(s => s.id === currentSelected)) {
+            totalReady += 1;
+        }
+
+        if (btn) {
+            if (currentIsAway && createSelectedStudents.length === 0) {
+                btn.disabled = true;
+                btn.style.opacity = '0.5';
+                btn.style.cursor = 'not-allowed';
+            } else {
+                btn.disabled = false;
+                btn.style.opacity = '1';
+                btn.style.cursor = 'pointer';
+            }
+            btn.innerHTML = totalReady > 1
+                ? `<i class="fa-solid fa-check"></i> Record Movement (${totalReady} Students)`
+                : `<i class="fa-solid fa-check"></i> Record Movement`;
+        }
+    }
+
+    function addCreateStudent() {
+        const select = document.getElementById('createStudentSelect');
+        if (!select || !select.value) {
+            alert('Please select a student from the list first.');
+            return;
+        }
+        const studentId = select.value;
+        if (awayStudentsData && awayStudentsData[studentId]) {
+            checkAwayStatus('createStudentSelect', 'createAwayWarning', 'createAwayWarningText', 'createAwayReturnLink', 'createSubmitBtn');
+            return;
+        }
+        if (createSelectedStudents.some(s => s.id === studentId)) {
+            select.value = '';
+            return;
+        }
+        const opt = select.options[select.selectedIndex];
+        const label = opt.getAttribute('data-name') || opt.textContent.trim();
+        createSelectedStudents.push({ id: studentId, label: label });
+        select.value = '';
+        clearStudentSelect('createStudentSearch', 'createStudentSelect', 'createStudentCount');
+        updateCreateSubmitState();
+    }
+
+    function removeCreateStudent(studentId) {
+        createSelectedStudents = createSelectedStudents.filter(s => s.id !== String(studentId));
+        updateCreateSubmitState();
+    }
 
     function checkAwayStatus(selectId, warningId, textId, linkId, btnId) {
         const select = document.getElementById(selectId);
         const warning = document.getElementById(warningId);
         const text = document.getElementById(textId);
         const link = document.getElementById(linkId);
-        const btn = document.getElementById(btnId);
 
         if (!select) return;
         const studentId = select.value;
@@ -150,19 +233,10 @@
                 link.href = `/hostel-movements/${info.movement_id}/update/`;
             }
             warning.style.display = 'block';
-            if (btn) {
-                btn.disabled = true;
-                btn.style.opacity = '0.5';
-                btn.style.cursor = 'not-allowed';
-            }
         } else {
             if (warning) warning.style.display = 'none';
-            if (btn) {
-                btn.disabled = false;
-                btn.style.opacity = '1';
-                btn.style.cursor = 'pointer';
-            }
         }
+        updateCreateSubmitState();
     }
 
     function filterStudentSelect(searchId, selectId, countId) {
@@ -226,6 +300,19 @@
         const timeInput = document.getElementById('depTime');
         if (timeInput && !timeInput.value) {
             timeInput.value = `${hours}:${minutes}`;
+        }
+
+        const form = document.getElementById('createMovementForm');
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                const selectEl = document.getElementById('createStudentSelect');
+                const currentVal = selectEl ? selectEl.value : '';
+                if (createSelectedStudents.length === 0 && !currentVal) {
+                    e.preventDefault();
+                    alert('Please select at least one student.');
+                    if (selectEl) selectEl.focus();
+                }
+            });
         }
 
         const select = document.getElementById('createStudentSelect');

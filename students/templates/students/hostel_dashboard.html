@@ -658,11 +658,11 @@
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}">
 
-            <!-- Row 1: Student Selection with Search Filter -->
+            <!-- Row 1: Student Selection with Search Filter & Multi-Student Add -->
             <div class="form-group mb-2">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
                     <label class="form-label" style="font-weight: 700; font-size: 0.82rem; margin: 0;">
-                        Select Student <span style="color: var(--danger);">*</span>
+                        Select Student(s) <span style="color: var(--danger);">*</span>
                     </label>
                     <span id="dashStudentCount" style="font-size: 0.72rem; color: var(--gray); font-weight: 600;">
                         {{ hostel_students|length }} student{{ hostel_students|length|pluralize }}
@@ -677,14 +677,27 @@
                     </button>
                 </div>
 
-                <select name="student" id="dashStudentSelect" required onchange="checkAwayStatus('dashStudentSelect', 'dashAwayWarning', 'dashAwayWarningText', 'dashAwayReturnLink', 'dashSubmitBtn')" style="border-radius: 10px; padding: 0.65rem 0.85rem; font-size: 0.92rem; font-weight: 600; width: 100%;">
-                    <option value="">-- Choose Hostel Student --</option>
-                    {% for st in hostel_students %}
-                    <option value="{{ st.id }}" data-search="{{ st.full_name|lower }} {{ st.student_id|lower }} {{ st.class_name|lower }}" {% if st.id in away_student_ids %}data-away="1"{% endif %}>
-                        {{ st.full_name }} ({{ st.student_id }}) - {{ st.class_name }}{% if st.id in away_student_ids %} [⚠️ CURRENTLY AWAY]{% endif %}
-                    </option>
-                    {% endfor %}
-                </select>
+                <div style="display: flex; gap: 0.45rem; align-items: stretch;">
+                    <select name="student" id="dashStudentSelect" onchange="checkAwayStatus('dashStudentSelect', 'dashAwayWarning', 'dashAwayWarningText', 'dashAwayReturnLink', 'dashSubmitBtn')" style="border-radius: 10px; padding: 0.6rem 0.8rem; font-size: 0.9rem; font-weight: 600; flex: 1; min-width: 0;">
+                        <option value="">-- Choose Hostel Student --</option>
+                        {% for st in hostel_students %}
+                        <option value="{{ st.id }}" data-name="{{ st.full_name }} ({{ st.student_id }})" data-search="{{ st.full_name|lower }} {{ st.student_id|lower }} {{ st.class_name|lower }}" {% if st.id in away_student_ids %}data-away="1"{% endif %}>
+                            {{ st.full_name }} ({{ st.student_id }}) - {{ st.class_name }}{% if st.id in away_student_ids %} [⚠️ CURRENTLY AWAY]{% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <button type="button" onclick="addDashDepartureStudent()" class="btn btn-outline-primary" style="margin: 0; width: auto !important; flex-shrink: 0; border-radius: 10px; padding: 0.55rem 0.9rem; font-size: 0.82rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; background: #ffffff;">
+                        <i class="fa-solid fa-user-plus"></i> Add Student
+                    </button>
+                </div>
+
+                <!-- Selected Students Chips (Multiple students going with same parent) -->
+                <div id="dashSelectedStudentsWrap" style="display: none; margin-top: 0.55rem; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 10px; padding: 0.55rem 0.7rem;">
+                    <div style="font-size: 0.72rem; font-weight: 800; color: #4338ca; margin-bottom: 0.35rem; text-transform: uppercase; letter-spacing: 0.03em;">
+                        <i class="fa-solid fa-users"></i> Selected Students (<span id="dashSelectedCount">0</span>)
+                    </div>
+                    <div id="dashSelectedChips" style="display: flex; flex-wrap: wrap; gap: 0.35rem;"></div>
+                </div>
 
                 <!-- Away Warning Alert -->
                 <div id="dashAwayWarning" style="display: none; background: #fef2f2; border: 1.5px solid #f87171; border-radius: 10px; padding: 0.65rem 0.85rem; margin-top: 0.45rem; color: #991b1b; font-size: 0.82rem;">
@@ -764,13 +777,29 @@
             <input type="hidden" name="is_returned" value="1">
 
             <!-- Student Summary Info Banner -->
-            <div style="background: #f8fafc; border-radius: 12px; padding: 0.75rem 1rem; margin-bottom: 0.85rem; border: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+            <div style="background: #f8fafc; border-radius: 12px; padding: 0.75rem 1rem; margin-bottom: 0.75rem; border: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
                 <div>
                     <div style="font-weight: 800; color: var(--dark); font-size: 0.95rem;" id="returnStudentName"></div>
                 </div>
                 <div style="font-size: 0.8rem; color: var(--gray);">
                     Departed: <strong id="returnDepartureInfo" style="color: var(--dark-secondary);"></strong>
                 </div>
+            </div>
+
+            <!-- Add Co-Returning Students (Same Parent Returning Multiple Students) -->
+            <div id="dashRetExtraSection" style="display: none; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 0.65rem 0.8rem; margin-bottom: 0.8rem;">
+                <div style="font-size: 0.78rem; font-weight: 800; color: #166534; margin-bottom: 0.4rem;">
+                    <i class="fa-solid fa-users"></i> Add Other Returning Student(s) <span style="font-weight: 600; color: #475569;">(Optional - same parent)</span>
+                </div>
+                <div style="display: flex; gap: 0.4rem; align-items: stretch;">
+                    <select name="extra_movement_select" id="dashRetExtraStudentSelect" style="border-radius: 8px; padding: 0.45rem 0.65rem; font-size: 0.84rem; font-weight: 600; flex: 1; min-width: 0; border: 1.5px solid #86efac;">
+                        <option value="">-- Add another away student returning together --</option>
+                    </select>
+                    <button type="button" onclick="addDashReturnStudent()" class="btn btn-outline-success" style="margin: 0; width: auto !important; flex-shrink: 0; border-radius: 8px; padding: 0.45rem 0.8rem; font-size: 0.78rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.25rem; white-space: nowrap; background: #ffffff;">
+                        <i class="fa-solid fa-user-plus"></i> Add Student
+                    </button>
+                </div>
+                <div id="dashRetExtraChips" style="display: none; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.45rem;"></div>
             </div>
 
             <!-- Arrival Date & Time -->
@@ -799,7 +828,7 @@
 
             <div style="display: flex; justify-content: flex-end; gap: 0.65rem; border-top: 1px solid #f1f5f9; padding-top: 0.85rem;">
                 <button type="button" onclick="closeModal('returnModal')" class="btn btn-secondary" style="margin: 0; border-radius: 10px; padding: 0.6rem 1.25rem;">Cancel</button>
-                <button type="submit" class="btn btn-success" style="margin: 0; border-radius: 10px; font-weight: 700; padding: 0.6rem 1.5rem;">
+                <button type="submit" id="dashRetSubmitBtn" class="btn btn-success" style="margin: 0; border-radius: 10px; font-weight: 700; padding: 0.6rem 1.5rem;">
                     <i class="fa-solid fa-check"></i> Confirm Return
                 </button>
             </div>
@@ -809,13 +838,85 @@
 
 <script>
     const awayStudentsData = {{ away_students_json|default:'{}'|safe }};
+    let dashSelectedStudents = [];
+    let dashRetExtraMovements = [];
+    let dashCurrentReturnMovementId = null;
+
+    function updateDashDepSubmitState() {
+        const select = document.getElementById('dashStudentSelect');
+        const btn = document.getElementById('dashSubmitBtn');
+        const wrap = document.getElementById('dashSelectedStudentsWrap');
+        const countEl = document.getElementById('dashSelectedCount');
+        const chipsEl = document.getElementById('dashSelectedChips');
+        if (!chipsEl || !wrap) return;
+
+        chipsEl.innerHTML = '';
+        dashSelectedStudents.forEach(item => {
+            const chip = document.createElement('span');
+            chip.style.cssText = 'display: inline-flex; align-items: center; gap: 0.35rem; background: #ffffff; border: 1px solid #a5b4fc; color: #312e81; padding: 0.25rem 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700;';
+            chip.innerHTML = `${item.label} <input type="hidden" name="students" value="${item.id}"><button type="button" onclick="removeDashDepartureStudent('${item.id}')" style="background: none; border: none; color: #dc2626; cursor: pointer; font-weight: 800; padding: 0 2px; line-height: 1;">&times;</button>`;
+            chipsEl.appendChild(chip);
+        });
+
+        wrap.style.display = dashSelectedStudents.length > 0 ? 'block' : 'none';
+        if (countEl) countEl.textContent = dashSelectedStudents.length;
+
+        const currentSelected = select ? select.value : '';
+        const currentIsAway = currentSelected && awayStudentsData && awayStudentsData[currentSelected];
+        let totalReady = dashSelectedStudents.length;
+        if (currentSelected && !currentIsAway && !dashSelectedStudents.some(s => s.id === currentSelected)) {
+            totalReady += 1;
+        }
+
+        if (btn) {
+            if (currentIsAway && dashSelectedStudents.length === 0) {
+                btn.disabled = true;
+                btn.style.opacity = '0.5';
+                btn.style.cursor = 'not-allowed';
+            } else {
+                btn.disabled = false;
+                btn.style.opacity = '1';
+                btn.style.cursor = 'pointer';
+            }
+            btn.innerHTML = totalReady > 1
+                ? `<i class="fa-solid fa-check"></i> Record Departure (${totalReady} Students)`
+                : `<i class="fa-solid fa-check"></i> Record Departure`;
+        }
+    }
+
+    function addDashDepartureStudent() {
+        const select = document.getElementById('dashStudentSelect');
+        if (!select || !select.value) {
+            alert('Please select a student from the list first.');
+            return;
+        }
+        const studentId = select.value;
+        if (awayStudentsData && awayStudentsData[studentId]) {
+            checkAwayStatus('dashStudentSelect', 'dashAwayWarning', 'dashAwayWarningText', 'dashAwayReturnLink', 'dashSubmitBtn');
+            return;
+        }
+        if (dashSelectedStudents.some(s => s.id === studentId)) {
+            select.value = '';
+            return;
+        }
+        const opt = select.options[select.selectedIndex];
+        const label = opt.getAttribute('data-name') || opt.textContent.trim();
+        dashSelectedStudents.push({ id: studentId, label: label });
+        select.value = '';
+        clearStudentSelect('dashStudentSearch', 'dashStudentSelect', 'dashStudentCount');
+        updateDashDepSubmitState();
+    }
+
+    function removeDashDepartureStudent(studentId) {
+        dashSelectedStudents = dashSelectedStudents.filter(s => s.id !== String(studentId));
+        updateDashDepSubmitState();
+    }
 
     function checkAwayStatus(selectId, warningId, textId, linkId, btnId) {
         const select = document.getElementById(selectId);
         const warning = document.getElementById(warningId);
         const text = document.getElementById(textId);
         const link = document.getElementById(linkId);
-        const btn = document.getElementById(btnId);
 
         if (!select) return;
         const studentId = select.value;
@@ -827,19 +928,65 @@
                 link.href = `/hostel-movements/${info.movement_id}/update/`;
             }
             warning.style.display = 'block';
-            if (btn) {
-                btn.disabled = true;
-                btn.style.opacity = '0.5';
-                btn.style.cursor = 'not-allowed';
-            }
         } else {
             if (warning) warning.style.display = 'none';
-            if (btn) {
-                btn.disabled = false;
-                btn.style.opacity = '1';
-                btn.style.cursor = 'pointer';
-            }
         }
+        updateDashDepSubmitState();
+    }
+
+    function renderDashReturnExtraChips() {
+        const chipsEl = document.getElementById('dashRetExtraChips');
+        const btn = document.getElementById('dashRetSubmitBtn');
+        const select = document.getElementById('dashRetExtraStudentSelect');
+        if (!chipsEl) return;
+
+        chipsEl.innerHTML = '';
+        dashRetExtraMovements.forEach(item => {
+            const chip = document.createElement('span');
+            chip.style.cssText = 'display: inline-flex; align-items: center; gap: 0.35rem; background: #ffffff; border: 1px solid #86efac; color: #166534; padding: 0.25rem 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700;';
+            chip.innerHTML = `${item.label} <input type="hidden" name="extra_movements" value="${item.movementId}"><button type="button" onclick="removeDashReturnStudent('${item.movementId}')" style="background: none; border: none; color: #dc2626; cursor: pointer; font-weight: 800; padding: 0 2px; line-height: 1;">&times;</button>`;
+            chipsEl.appendChild(chip);
+        });
+        chipsEl.style.display = dashRetExtraMovements.length > 0 ? 'flex' : 'none';
+
+        if (select) {
+            Array.from(select.options).forEach(opt => {
+                if (!opt.value) return;
+                const alreadyAdded = dashRetExtraMovements.some(m => String(m.movementId) === String(opt.value));
+                opt.hidden = alreadyAdded;
+                opt.disabled = alreadyAdded;
+            });
+        }
+
+        if (btn) {
+            const total = 1 + dashRetExtraMovements.length;
+            btn.innerHTML = total > 1
+                ? `<i class="fa-solid fa-check"></i> Confirm Return (${total} Students)`
+                : `<i class="fa-solid fa-check"></i> Confirm Return`;
+        }
+    }
+
+    function addDashReturnStudent() {
+        const select = document.getElementById('dashRetExtraStudentSelect');
+        if (!select || !select.value) {
+            alert('Please select another away student first.');
+            return;
+        }
+        const movementId = select.value;
+        if (dashRetExtraMovements.some(m => String(m.movementId) === String(movementId))) {
+            select.value = '';
+            return;
+        }
+        const opt = select.options[select.selectedIndex];
+        const label = opt.getAttribute('data-label') || opt.textContent.trim();
+        dashRetExtraMovements.push({ movementId: movementId, label: label });
+        select.value = '';
+        renderDashReturnExtraChips();
+    }
+
+    function removeDashReturnStudent(movementId) {
+        dashRetExtraMovements = dashRetExtraMovements.filter(m => String(m.movementId) !== String(movementId));
+        renderDashReturnExtraChips();
     }
 
     function filterStudentSelect(searchId, selectId, countId) {
@@ -906,8 +1053,12 @@
         document.getElementById('dashDepDateInput').value = dateStr;
         document.getElementById('dashDepTimeInput').value = timeStr;
         
-        // Reset student search
+        // Reset selected students & search
+        dashSelectedStudents = [];
+        const dashSelect = document.getElementById('dashStudentSelect');
+        if (dashSelect) dashSelect.value = '';
         clearStudentSelect('dashStudentSearch', 'dashStudentSelect', 'dashStudentCount');
+        updateDashDepSubmitState();
 
         document.getElementById('departureModal').classList.add('active');
         document.body.classList.add('modal-open');
@@ -919,10 +1070,34 @@
     }
 
     function openReturnModal(movementId, studentName, depDate, depTime) {
+        dashCurrentReturnMovementId = String(movementId);
+        dashRetExtraMovements = [];
         const form = document.getElementById('returnForm');
         form.action = `/hostel-movements/${movementId}/update/`;
         document.getElementById('returnStudentName').textContent = studentName;
         document.getElementById('returnDepartureInfo').textContent = `${depDate} at ${depTime}`;
+
+        // Populate other currently-away students dropdown
+        const extraSection = document.getElementById('dashRetExtraSection');
+        const extraSelect = document.getElementById('dashRetExtraStudentSelect');
+        if (extraSelect && extraSection) {
+            extraSelect.innerHTML = '<option value="">-- Add another away student returning together --</option>';
+            let otherCount = 0;
+            Object.keys(awayStudentsData || {}).forEach(sid => {
+                const info = awayStudentsData[sid];
+                if (String(info.movement_id) === dashCurrentReturnMovementId) return;
+                const opt = document.createElement('option');
+                opt.value = info.movement_id;
+                const shortLabel = `${info.name} (${info.student_code || sid})`;
+                opt.setAttribute('data-label', shortLabel);
+                const escortText = info.escort ? ` • Out: ${info.escort}` : '';
+                opt.textContent = `${shortLabel} - ${info.class_name || ''}${escortText}`;
+                extraSelect.appendChild(opt);
+                otherCount++;
+            });
+            extraSection.style.display = otherCount > 0 ? 'block' : 'none';
+        }
+        renderDashReturnExtraChips();
 
         const now = new Date();
         const dateStr = now.toISOString().split('T')[0];
@@ -946,6 +1121,22 @@
             document.body.classList.remove('modal-open');
         }
     }
+
+    // Validate departure form submission
+    document.addEventListener('DOMContentLoaded', function() {
+        const depForm = document.querySelector('#departureModal form');
+        if (depForm) {
+            depForm.addEventListener('submit', function(e) {
+                const select = document.getElementById('dashStudentSelect');
+                const currentVal = select ? select.value : '';
+                if (dashSelectedStudents.length === 0 && !currentVal) {
+                    e.preventDefault();
+                    alert('Please select at least one student.');
+                    if (select) select.focus();
+                }
+            });
+        }
+    });
 
     // Close on click outside
     window.addEventListener('click', function(e) {

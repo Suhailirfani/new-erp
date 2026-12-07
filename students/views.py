@@ -1732,8 +1732,11 @@ def hostel_movement_list(request):
     away_students_dict = {
         str(m.student_id): {
             'name': m.student.full_name,
+            'student_code': m.student.student_id,
+            'class_name': m.student.class_name,
             'dep_date': m.departure_date.strftime('%d %b %Y') if m.departure_date else '',
             'dep_time': m.departure_time.strftime('%I:%M %p') if m.departure_time else '',
+            'escort': m.escorting_person or '',
             'movement_id': m.id,
         }
         for m in unreturned_qs
@@ -1798,48 +1801,75 @@ def hostel_movement_create(request):
     default_time = now.strftime('%H:%M')
 
     if request.method == 'POST':
-        student_id = request.POST.get('student')
+        # Support multiple students ('students') as well as single ('student')
+        raw_ids = list(request.POST.getlist('students'))
+        single_id = request.POST.get('student')
+        if single_id:
+            raw_ids.append(single_id)
+
+        # Preserve order and deduplicate valid non-empty IDs
+        student_ids = []
+        seen_ids = set()
+        for sid in raw_ids:
+            sid_clean = str(sid).strip()
+            if sid_clean and sid_clean not in seen_ids:
+                seen_ids.add(sid_clean)
+                student_ids.append(sid_clean)
+
         departure_date = request.POST.get('departure_date') or default_date
         departure_time = request.POST.get('departure_time') or default_time
         escorting_person = request.POST.get('escorting_person', '').strip()
         reason = request.POST.get('reason', '').strip()
         expected_return_date = request.POST.get('expected_return_date') or None
 
-        if not student_id:
-            messages.error(request, 'Please select a student.')
+        if not student_ids:
+            messages.error(request, 'Please select at least one student.')
             return redirect(request.POST.get('next') or 'students:hostel_movement_list')
 
-        student = get_object_or_404(Student, id=student_id, student_type='hostel')
+        created_names = []
+        skipped_away = []
 
-        # Check if student is already marked as away (prevent double out entry)
-        active_movement = HostelMovement.objects.filter(
-            student=student,
-            is_returned=False
-        ).order_by('-departure_date', '-departure_time').first()
+        for sid in student_ids:
+            student = Student.objects.filter(id=sid, student_type='hostel').first()
+            if not student:
+                continue
 
-        if active_movement:
-            dep_date_str = active_movement.departure_date.strftime('%d %b %Y') if active_movement.departure_date else 'earlier'
-            dep_time_str = f" at {active_movement.departure_time.strftime('%I:%M %p')}" if active_movement.departure_time else ""
-            messages.error(
-                request,
-                f"Cannot log departure: {student.full_name} is already marked as Away (Departed on {dep_date_str}{dep_time_str}). "
-                f"Please record their return before logging a new movement."
+            # Check if student is already marked as away (prevent double out entry)
+            active_movement = HostelMovement.objects.filter(
+                student=student,
+                is_returned=False
+            ).order_by('-departure_date', '-departure_time').first()
+
+            if active_movement:
+                dep_date_str = active_movement.departure_date.strftime('%d %b %Y') if active_movement.departure_date else 'earlier'
+                skipped_away.append(f"{student.full_name} (already away since {dep_date_str})")
+                continue
+
+            HostelMovement.objects.create(
+                student=student,
+                departure_date=departure_date,
+                departure_time=departure_time,
+                escorting_person=escorting_person,
+                reason=reason,
+                expected_return_date=expected_return_date,
             )
-            next_url = request.POST.get('next')
-            if next_url:
-                return redirect(next_url)
-            return redirect('students:hostel_movement_list')
+            created_names.append(student.full_name)
 
-        movement = HostelMovement.objects.create(
-            student=student,
-            departure_date=departure_date,
-            departure_time=departure_time,
-            escorting_person=escorting_person,
-            reason=reason,
-            expected_return_date=expected_return_date,
-        )
+        if created_names:
+            if len(created_names) == 1:
+                messages.success(request, f'Movement logged successfully for {created_names[0]}.')
+            else:
+                messages.success(request, f'Movement logged successfully for {len(created_names)} students: {", ".join(created_names)}.')
 
-        messages.success(request, f'Movement logged successfully for {student.full_name}')
+        if skipped_away:
+            messages.warning(
+                request,
+                f"Skipped already-away student(s): {'; '.join(skipped_away)}. Please record their return first."
+            )
+
+        if not created_names and not skipped_away:
+            messages.error(request, 'No valid hostel students were selected.')
+
         next_url = request.POST.get('next')
         if next_url:
             return redirect(next_url)
@@ -1851,8 +1881,11 @@ def hostel_movement_create(request):
     away_students_dict = {
         str(m.student_id): {
             'name': m.student.full_name,
+            'student_code': m.student.student_id,
+            'class_name': m.student.class_name,
             'dep_date': m.departure_date.strftime('%d %b %Y') if m.departure_date else '',
             'dep_time': m.departure_time.strftime('%I:%M %p') if m.departure_time else '',
+            'escort': m.escorting_person or '',
             'movement_id': m.id,
         }
         for m in unreturned_qs
@@ -1925,8 +1958,45 @@ def hostel_movement_update(request, pk):
         movement.is_returned = is_returned
         movement.save()
 
-        status_text = "marked as returned" if is_returned else "updated"
-        messages.success(request, f'Movement record for {movement.student.full_name} {status_text}.')
+        # Handle additional co-returning students selected in the Return form
+        extra_returned_names = []
+        if is_returned:
+            raw_extra = list(request.POST.getlist('extra_movements'))
+            single_extra = request.POST.get('extra_movement_select')
+            if single_extra:
+                raw_extra.append(single_extra)
+
+            extra_ids = []
+            seen_extra = {str(movement.pk)}
+            for mid in raw_extra:
+                mid_clean = str(mid).strip()
+                if mid_clean and mid_clean not in seen_extra:
+                    seen_extra.add(mid_clean)
+                    extra_ids.append(mid_clean)
+
+            if extra_ids:
+                extra_movements = HostelMovement.objects.filter(
+                    id__in=extra_ids,
+                    is_returned=False
+                ).select_related('student')
+                for em in extra_movements:
+                    em.arrival_date = arrival_date
+                    em.arrival_time = arrival_time
+                    em.return_escorting_person = return_escorting_person
+                    if sign:
+                        em.sign = sign
+                    if remarks:
+                        em.remarks = remarks
+                    em.is_returned = True
+                    em.save()
+                    extra_returned_names.append(em.student.full_name)
+
+        if extra_returned_names:
+            all_names = [movement.student.full_name] + extra_returned_names
+            messages.success(request, f'Marked {len(all_names)} students as returned: {", ".join(all_names)}.')
+        else:
+            status_text = "marked as returned" if is_returned else "updated"
+            messages.success(request, f'Movement record for {movement.student.full_name} {status_text}.')
         
         next_url = request.POST.get('next')
         if next_url:
@@ -1934,9 +2004,15 @@ def hostel_movement_update(request, pk):
         return redirect('students:hostel_movement_list')
 
     hostel_students = Student.objects.filter(student_type='hostel', is_active=True).exclude(alumni_record__isnull=False).order_by('last_name', 'first_name')
+    other_away_movements = HostelMovement.objects.filter(
+        is_returned=False,
+        student__is_active=True,
+        student__student_type='hostel'
+    ).exclude(pk=movement.pk).select_related('student').order_by('student__last_name', 'student__first_name')
     context = {
         'movement': movement,
         'hostel_students': hostel_students,
+        'other_away_movements': other_away_movements,
         'default_date': default_date,
         'default_time': default_time,
     }
@@ -1987,8 +2063,11 @@ def hostel_dashboard(request):
     away_students_dict = {
         str(m.student_id): {
             'name': m.student.full_name,
+            'student_code': m.student.student_id,
+            'class_name': m.student.class_name,
             'dep_date': m.departure_date.strftime('%d %b %Y') if m.departure_date else '',
             'dep_time': m.departure_time.strftime('%I:%M %p') if m.departure_time else '',
+            'escort': m.escorting_person or '',
             'movement_id': m.id,
         }
         for m in unreturned_movements
