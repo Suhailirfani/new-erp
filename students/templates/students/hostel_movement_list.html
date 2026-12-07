@@ -190,6 +190,29 @@
         .mov-desktop-table {
             display: none !important;
         }
+        .mov-card-actions {
+            display: flex !important;
+            gap: 0.4rem !important;
+            align-items: center !important;
+            width: 100% !important;
+        }
+        .mov-card-actions .btn-card-return {
+            flex: 1 !important;
+            width: auto !important;
+            min-width: 0 !important;
+            margin: 0 !important;
+            padding: 0.45rem 0.75rem !important;
+            white-space: nowrap !important;
+        }
+        .mov-card-actions .btn-card-icon {
+            width: auto !important;
+            flex: 0 0 auto !important;
+            margin: 0 !important;
+            padding: 0.45rem 0.65rem !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
         .mov-mobile-cards {
             display: flex !important;
             flex-direction: column;
@@ -488,24 +511,24 @@
             {% endif %}
 
             <!-- Card Actions -->
-            <div style="display: flex; gap: 0.4rem; align-items: center; border-top: 1px solid #f1f5f9; padding-top: 0.5rem;">
+            <div class="mov-card-actions" style="display: flex; gap: 0.4rem; align-items: center; border-top: 1px solid #f1f5f9; padding-top: 0.5rem;">
                 {% if not m.is_returned %}
                     <button type="button" onclick="openReturnModal('{{ m.id }}', '{{ m.student.full_name|escapejs }} ({{ m.student.student_id }}) - {{ m.student.class_name|escapejs }}', '{{ m.departure_date|date:'d M Y' }}', '{{ m.departure_time|time:'h:i A' }}')" 
-                            class="btn btn-xs btn-success" 
-                            style="flex: 1; margin: 0; padding: 0.45rem 0.75rem; border-radius: 8px; font-weight: 700; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; gap: 0.35rem;">
+                            class="btn btn-xs btn-success btn-card-return" 
+                            style="flex: 1; width: auto !important; margin: 0; padding: 0.45rem 0.75rem; border-radius: 8px; font-weight: 700; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; gap: 0.35rem; white-space: nowrap;">
                         <i class="fa-solid fa-door-closed"></i> Return
                     </button>
                 {% endif %}
                 
-                <a href="{% url 'students:hostel_movement_update' m.id %}" class="btn btn-xs btn-outline-secondary" style="margin: 0; padding: 0.45rem 0.65rem; border-radius: 8px; font-size: 0.8rem;" title="Edit Record">
+                <a href="{% url 'students:hostel_movement_update' m.id %}" class="btn btn-xs btn-outline-secondary btn-card-icon" style="width: auto !important; flex-shrink: 0; margin: 0; padding: 0.45rem 0.65rem; border-radius: 8px; font-size: 0.8rem;" title="Edit Record">
                     <i class="fa-solid fa-pen"></i>
                 </a>
 
-                <button type="button" onclick="openDeleteModal('{{ m.id }}', '{{ m.student.full_name|escapejs }}', '{{ m.departure_date|date:'d M Y' }}')" class="btn btn-xs btn-outline-danger" style="margin: 0; padding: 0.45rem 0.65rem; border-radius: 8px; font-size: 0.8rem;" title="Delete Record">
+                <button type="button" onclick="openDeleteModal('{{ m.id }}', '{{ m.student.full_name|escapejs }}', '{{ m.departure_date|date:'d M Y' }}')" class="btn btn-xs btn-outline-danger btn-card-icon" style="width: auto !important; flex-shrink: 0; margin: 0; padding: 0.45rem 0.65rem; border-radius: 8px; font-size: 0.8rem;" title="Delete Record">
                     <i class="fa-solid fa-trash"></i>
                 </button>
 
-                <a href="{% url 'students:hostel_student_detail' m.student.id %}" class="btn btn-xs btn-outline-primary" style="margin: 0; padding: 0.45rem 0.65rem; border-radius: 8px; font-size: 0.8rem;" title="Student Profile">
+                <a href="{% url 'students:hostel_student_detail' m.student.id %}" class="btn btn-xs btn-outline-primary btn-card-icon" style="width: auto !important; flex-shrink: 0; margin: 0; padding: 0.45rem 0.65rem; border-radius: 8px; font-size: 0.8rem;" title="Student Profile">
                     <i class="fa-solid fa-user"></i>
                 </a>
             </div>

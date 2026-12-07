@@ -554,13 +554,13 @@
                                 <div style="display: flex; gap: 0.35rem; align-items: center;">
                                     <button type="button" onclick="openReturnModal('{{ m.id }}', '{{ m.student.full_name|escapejs }} ({{ m.student.student_id }})', '{{ m.departure_date|date:"d M Y" }}', '{{ m.departure_time|time:"h:i A" }}')" 
                                             class="btn btn-xs btn-outline-success" 
-                                            style="margin: 0; padding: 0.2rem 0.55rem; font-size: 0.7rem; font-weight: 700; border-radius: 6px; flex-shrink: 0; display: inline-flex; align-items: center; gap: 3px; box-shadow: none;" 
+                                            style="width: auto !important; margin: 0; padding: 0.25rem 0.6rem; font-size: 0.72rem; font-weight: 700; border-radius: 6px; flex-shrink: 0; display: inline-flex; align-items: center; gap: 3px; box-shadow: none; white-space: nowrap;" 
                                             title="Confirm Return to Campus">
                                         <i class="fa-solid fa-door-closed"></i> Return
                                     </button>
                                     <a href="{% url 'students:hostel_movement_update' m.id %}" 
                                        class="btn btn-xs btn-outline-secondary" 
-                                       style="margin: 0; padding: 0.2rem 0.45rem; font-size: 0.7rem; border-radius: 6px;" 
+                                       style="width: auto !important; flex-shrink: 0; margin: 0; padding: 0.25rem 0.5rem; font-size: 0.72rem; border-radius: 6px;" 
                                        title="Edit Record">
                                         <i class="fa-solid fa-pen"></i>
                                     </a>
