@@ -31,28 +31,24 @@
     <p style="margin-bottom: 0;">Below are the active classes (Grade and Division combinations). Select a class to enter marks for all its subjects.</p>
 </div>
 
-<div class="row" style="display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 1rem;">
+<div class="class-cards-grid">
     {% if classes %}
         {% url 'students:mark_entry_step3' exam_type.id as mark_entry_url %}
         {% for cls in classes %}
-        <div class="card" style="flex: 1 1 250px; padding: 1.5rem; text-align: center; border-top: 4px solid #e67e22; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer;" 
-             onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 10px 20px rgba(0,0,0,0.1)'"
-             onmouseout="this.style.transform='none'; this.style.boxShadow='0 2px 5px rgba(0,0,0,0.05)'"
+        <div class="card class-card"
              onclick="window.location.href='{{ mark_entry_url }}?grade_id={{ cls.grade_id }}{% if cls.division_id %}&amp;division_id={{ cls.division_id }}{% endif %}'">
-            
-            <div style="font-size: 2.5rem; margin-bottom: 1rem;">👨‍🎓</div>
-            <h2 style="margin-top: 0; color: #2c3e50; font-size: 1.8rem; margin-bottom: 0.5rem;">
-                {{ cls.grade_name }}
-                {% if cls.division_name %}
-                <br><span style="font-size: 1.2rem; color: #7f8c8d;">{{ cls.division_name }}</span>
-                {% endif %}
-            </h2>
-            <p style="color: #27ae60; font-weight: bold; margin-bottom: 1.5rem;">{{ cls.student_count }} Student(s)</p>
-            <span class="btn btn-warning" style="display: inline-block; background-color: #e67e22; color: white;">Enter Marks &rarr;</span>
+            <div class="class-card-info">
+                <div class="class-card-icon">👨‍🎓</div>
+                <h2 class="class-card-title">
+                    {{ cls.grade_name }}{% if cls.division_name %}<span class="class-card-div-sep"> - </span><span class="class-card-div">{{ cls.division_name }}</span>{% endif %}
+                </h2>
+                <p class="class-card-count">{{ cls.student_count }} Student(s)</p>
+            </div>
+            <span class="btn btn-warning class-card-btn">Enter Marks &rarr;</span>
         </div>
         {% endfor %}
     {% else %}
-        <div class="card" style="width: 100%; text-align: center; padding: 3rem;">
+        <div class="card" style="grid-column: 1 / -1; width: 100%; text-align: center; padding: 3rem;">
             <div style="font-size: 3rem; margin-bottom: 1rem;">📋</div>
             <h2>No Classes Found</h2>
             <p>There are currently no active students available for mark entry.</p>
@@ -60,4 +56,151 @@
         </div>
     {% endif %}
 </div>
+
+<style>
+    /* Desktop: ~25% smaller compact class cards */
+    .class-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+        gap: 1.05rem;
+        margin-top: 0.85rem;
+    }
+
+    .class-card {
+        padding: 1.05rem 0.9rem !important;
+        margin-bottom: 0 !important;
+        text-align: center;
+        border-top: 3px solid #e67e22;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+
+    .class-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+    }
+
+    .class-card-info {
+        width: 100%;
+    }
+
+    .class-card-icon {
+        font-size: 1.8rem;
+        margin-bottom: 0.5rem;
+        line-height: 1;
+    }
+
+    .class-card-title {
+        margin: 0 0 0.35rem 0;
+        color: #2c3e50;
+        font-size: 1.3rem;
+        line-height: 1.25;
+        font-weight: 700;
+    }
+
+    .class-card-div-sep {
+        display: none;
+    }
+
+    .class-card-div {
+        display: block;
+        font-size: 0.92rem;
+        color: #7f8c8d;
+        font-weight: 600;
+        margin-top: 2px;
+    }
+
+    .class-card-count {
+        color: #27ae60;
+        font-weight: 700;
+        font-size: 0.82rem;
+        margin: 0 0 0.95rem 0;
+    }
+
+    .class-card-btn {
+        display: inline-block;
+        background-color: #e67e22 !important;
+        color: white !important;
+        padding: 0.4rem 0.9rem !important;
+        font-size: 0.82rem !important;
+        margin: 0 !important;
+        white-space: nowrap;
+    }
+
+    /* Mobile: horizontal bars arranged vertically (Left: Class Name, Right: Enter Marks button) */
+    @media (max-width: 768px) {
+        .class-cards-grid {
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 0.55rem !important;
+            margin-top: 0.75rem !important;
+        }
+
+        .class-card {
+            display: flex !important;
+            flex-direction: row !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+            text-align: left !important;
+            padding: 0.65rem 0.85rem !important;
+            border-top: 1px solid #e2e8f0 !important;
+            border-left: 4px solid #e67e22 !important;
+            border-radius: 10px !important;
+            gap: 0.75rem !important;
+            width: 100% !important;
+        }
+
+        .class-card:hover {
+            transform: none !important;
+        }
+
+        .class-card-icon {
+            display: none !important;
+        }
+
+        .class-card-info {
+            flex: 1 !important;
+            min-width: 0 !important;
+            width: auto !important;
+        }
+
+        .class-card-title {
+            font-size: 0.95rem !important;
+            margin: 0 !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+        }
+
+        .class-card-div-sep {
+            display: inline !important;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        .class-card-div {
+            display: inline !important;
+            font-size: 0.88rem !important;
+            margin-top: 0 !important;
+        }
+
+        .class-card-count {
+            font-size: 0.72rem !important;
+            margin: 0.15rem 0 0 0 !important;
+        }
+
+        .class-card-btn {
+            width: auto !important;
+            flex-shrink: 0 !important;
+            padding: 0.38rem 0.75rem !important;
+            font-size: 0.76rem !important;
+            white-space: nowrap !important;
+        }
+    }
+</style>
 {% endblock %}
