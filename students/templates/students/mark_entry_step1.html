@@ -105,56 +105,57 @@
         white-space: nowrap;
     }
 
-    /* Mobile: horizontal bars arranged vertically */
+    /* Mobile: horizontal bars arranged vertically (Left: Exam Name, Right: Select button) */
     @media (max-width: 768px) {
         .exam-cards-grid {
-            display: flex;
-            flex-direction: column;
-            gap: 0.55rem;
-            margin-top: 0.75rem;
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 0.55rem !important;
+            margin-top: 0.75rem !important;
         }
 
         .exam-card {
-            flex-direction: row;
-            justify-content: space-between;
-            align-items: center;
-            text-align: left;
-            padding: 0.7rem 0.9rem !important;
-            border-top: 1px solid #e2e8f0;
-            border-left: 4px solid #3498db;
-            border-radius: 10px;
-            gap: 0.75rem;
+            display: flex !important;
+            flex-direction: row !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+            text-align: left !important;
+            padding: 0.65rem 0.85rem !important;
+            border-top: 1px solid #e2e8f0 !important;
+            border-left: 4px solid #3498db !important;
+            border-radius: 10px !important;
+            gap: 0.75rem !important;
+            width: 100% !important;
         }
 
         .exam-card:hover {
-            transform: none;
+            transform: none !important;
         }
 
         .exam-card-info {
-            flex: 1;
-            min-width: 0;
+            flex: 1 !important;
+            min-width: 0 !important;
+            width: auto !important;
         }
 
         .exam-card-title {
-            font-size: 0.94rem;
-            margin: 0 0 0.15rem 0;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            font-size: 0.92rem !important;
+            margin: 0 !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
         }
 
         .exam-card-desc {
-            font-size: 0.74rem;
-            margin: 0;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            display: none !important;
         }
 
         .exam-card-btn {
-            flex-shrink: 0;
-            padding: 0.38rem 0.75rem !important;
-            font-size: 0.76rem !important;
+            width: auto !important;
+            flex-shrink: 0 !important;
+            padding: 0.38rem 0.8rem !important;
+            font-size: 0.78rem !important;
+            white-space: nowrap !important;
         }
     }
 </style>
