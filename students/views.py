@@ -2855,8 +2855,10 @@ def mark_entry_step3(request, exam_type_id):
 
     selected_subject_id = request.GET.get('subject_id')
     selected_subject = None
-    if selected_subject_id:
-        selected_subject = next((s for s in subjects if str(s.id) == str(selected_subject_id)), None)
+    if selected_subject_id and selected_subject_id != 'all':
+        selected_subject = next((s for s in all_class_subjects if str(s.id) == str(selected_subject_id)), None)
+        if selected_subject:
+            subjects = [selected_subject]
         
     if request.method == 'POST':
         entered_by = request.POST.get('entered_by', '')

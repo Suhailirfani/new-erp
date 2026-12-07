@@ -637,7 +637,7 @@
         <h3 style="margin-top: 0; margin-bottom: 0.5rem; color: #2c3e50; font-size: 1.5rem; font-weight: bold;">Upload Completed Marklist Excel</h3>
         <p style="color: #7f8c8d; font-size: 0.9rem; margin-bottom: 1.5rem;">Upload the filled Excel template. Ensure student IDs and subject names have not been modified.</p>
         
-        <form method="post" action="{% url 'students:mark_bulk_import' exam_type.id %}?grade_id={{ grade_id }}{% if division_id %}&amp;division_id={{ division_id }}{% endif %}" enctype="multipart/form-data">
+        <form method="post" action="{% url 'students:mark_bulk_import' exam_type.id %}?grade_id={{ grade_id }}{% if division_id %}&amp;division_id={{ division_id }}{% endif %}{% if selected_subject %}&amp;subject_id={{ selected_subject.id }}{% endif %}" enctype="multipart/form-data">
             {% csrf_token %}
             <div class="form-group" style="margin-bottom: 1.5rem;">
                 <label style="font-weight: bold; display: block; margin-bottom: 0.5rem; color: #34495e;">Choose Excel File (.xlsx)</label>
