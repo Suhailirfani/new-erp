@@ -58,8 +58,15 @@
     }
 
     /* Student Attendance Table & Controls */
+    #attendanceForm,
+    .att-table,
+    .att-table tbody {
+        overflow-anchor: none;
+    }
+
     .att-table {
         width: 100%;
+        min-width: 0 !important;
         border-collapse: collapse;
     }
 
@@ -79,6 +86,12 @@
         border-bottom: 1px solid #f1f5f9;
         vertical-align: middle;
         background: #ffffff;
+    }
+
+    .att-table tbody tr,
+    .att-table tbody tr:hover {
+        transform: none !important;
+        transition: none !important;
     }
 
     .att-table tr:hover td {
@@ -106,6 +119,7 @@
 
     /* Segmented Status Control (P, Ab, Aw) */
     .status-segmented {
+        position: relative;
         display: inline-flex;
         background: #f1f5f9;
         padding: 3px;
@@ -126,14 +140,23 @@
         font-size: 0.82rem;
         font-weight: 800;
         cursor: pointer;
-        transition: all 0.15s ease;
+        transition: none !important;
         margin: 0;
         user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
         color: var(--gray);
     }
 
+    /* Visually hide radio in-place instead of display:none to prevent mobile focus scroll jump */
     .status-segmented input[type="radio"] {
-        display: none;
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+        margin: 0;
+        padding: 0;
+        pointer-events: none;
     }
 
     .status-segmented input[type="radio"]:checked + label.opt-present {
@@ -257,6 +280,10 @@
         .att-table, .att-table tbody {
             display: block !important;
             width: 100% !important;
+            min-width: 0 !important;
+        }
+        .att-table tr:hover td {
+            background: transparent !important;
         }
         .att-table tr.class-header-row {
             display: block !important;
