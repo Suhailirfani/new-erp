@@ -196,8 +196,44 @@
         z-index: 10;
     }
 
+    /* Quick Mass Actions: 3 buttons in one row */
+    .quick-mass-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .quick-mass-buttons {
+        display: grid;
+        grid-template-columns: repeat(3, auto);
+        gap: 0.35rem;
+        align-items: center;
+    }
+
     /* MOBILE DEDICATED IN-WINDOW VIEW (< 768px) */
     @media (max-width: 768px) {
+        .quick-mass-actions {
+            width: 100% !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 0.35rem !important;
+        }
+        .quick-mass-buttons {
+            display: grid !important;
+            grid-template-columns: repeat(3, 1fr) !important;
+            gap: 0.4rem !important;
+            width: 100% !important;
+        }
+        .quick-mass-buttons .btn {
+            width: 100% !important;
+            min-width: 0 !important;
+            margin: 0 !important;
+            padding: 0.42rem 0.25rem !important;
+            font-size: 0.75rem !important;
+            text-align: center !important;
+            white-space: nowrap !important;
+        }
         .desktop-only {
             display: none !important;
         }
@@ -424,17 +460,19 @@
             </div>
 
             <!-- Quick Mass Actions -->
-            <div style="display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap;">
+            <div class="quick-mass-actions">
                 <span style="font-size: 0.75rem; font-weight: 700; color: var(--gray);">Quick:</span>
-                <button type="button" onclick="setAllStatus('present')" class="btn btn-xs btn-outline-success" style="padding: 0.3rem 0.65rem; border-radius: 8px; font-weight: 700; font-size: 0.75rem;">
-                    All P
-                </button>
-                <button type="button" onclick="setAwayStudents()" class="btn btn-xs btn-outline-info" style="padding: 0.3rem 0.65rem; border-radius: 8px; font-weight: 700; font-size: 0.75rem;" title="Mark away students as Aw and in-campus students as P">
-                    Auto Aw
-                </button>
-                <button type="button" onclick="setAllStatus('absent')" class="btn btn-xs btn-outline-danger" style="padding: 0.3rem 0.65rem; border-radius: 8px; font-weight: 700; font-size: 0.75rem;">
-                    All Ab
-                </button>
+                <div class="quick-mass-buttons">
+                    <button type="button" onclick="setAllStatus('present')" class="btn btn-xs btn-outline-success" style="padding: 0.3rem 0.65rem; border-radius: 8px; font-weight: 700; font-size: 0.75rem; margin: 0;">
+                        All P
+                    </button>
+                    <button type="button" onclick="setAwayStudents()" class="btn btn-xs btn-outline-info" style="padding: 0.3rem 0.65rem; border-radius: 8px; font-weight: 700; font-size: 0.75rem; margin: 0;" title="Mark away students as Aw and in-campus students as P">
+                        Auto Aw
+                    </button>
+                    <button type="button" onclick="setAllStatus('absent')" class="btn btn-xs btn-outline-danger" style="padding: 0.3rem 0.65rem; border-radius: 8px; font-weight: 700; font-size: 0.75rem; margin: 0;">
+                        All Ab
+                    </button>
+                </div>
             </div>
         </div>
 
