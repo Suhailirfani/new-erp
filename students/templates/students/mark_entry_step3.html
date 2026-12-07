@@ -15,102 +15,99 @@
     </div>
 </div>
 
-<div class="card" style="background-color: #e7f3ff; border-left: 4px solid #2196F3; margin-bottom: 1.5rem;">
-    <div class="info-card-content">
-        <div>
-            <h3 style="margin-top: 0; margin-bottom: 0.5rem;">📝 Exam: {{ exam_type.name }}</h3>
-            <h4 style="margin-top: 0; color: #555;">
-                Class: Grade {{ grade }} 
-                {% if division_name %} - {{ division_name }}{% endif %}
-            </h4>
-        </div>
-        <div class="badge-container" style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem;">
-            <span style="background-color: #d4edda; padding: 0.5rem 1rem; border-radius: 4px; font-weight: bold; color: #155724; display: inline-block;">
-                {{ students|length }} Student(s) | {{ subjects|length }} Subject(s)
-            </span>
-            <div id="auto_save_status_badge" style="font-weight: 600; font-size: 0.85rem; color: #16a34a; padding: 0.35rem 0.75rem; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.35rem;">
-                ⚡ Auto-Save Enabled: Marks save automatically as you type!
+<div class="top-info-entry-row">
+    <div class="card info-card" style="background-color: #e7f3ff; border-left: 4px solid #2196F3; margin-bottom: 0; padding: 0.9rem 1rem;">
+        <div class="info-card-content">
+            <div style="min-width: 0;">
+                <h3 style="margin-top: 0; margin-bottom: 0.3rem; font-size: 1.05rem;">📝 Exam: {{ exam_type.name }}</h3>
+                <h4 style="margin-top: 0; margin-bottom: 0; color: #555; font-size: 0.9rem;">
+                    Class: Grade {{ grade_name }}
+                    {% if division_name %} - {{ division_name }}{% endif %}
+                </h4>
+            </div>
+            <div class="badge-container" style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.35rem;">
+                <span class="info-count-badge" style="background-color: #d4edda; padding: 0.35rem 0.75rem; border-radius: 4px; font-weight: bold; color: #155724; display: inline-block; font-size: 0.82rem;">
+                    {{ students|length }} Student(s) | {{ subjects|length }} Subject(s)
+                </span>
+                <div id="auto_save_status_badge" style="font-weight: 600; font-size: 0.78rem; color: #16a34a; padding: 0.25rem 0.6rem; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.3rem;">
+                    ⚡ Auto-Save Enabled
+                </div>
             </div>
         </div>
     </div>
-</div><div class="card filter-bar" style="margin-bottom: 1.5rem; background-color: #f8f9fa; padding: 1rem; border-radius: 8px; border: 1px solid #dee2e6;">
-    <div class="select-wrapper" style="display: flex; align-items: center; gap: 0.75rem;">
-        <label for="subject_filter" style="font-weight: bold; color: #2c3e50; margin: 0;">Entry Option:</label>
-        <select id="subject_filter" onchange="filterSubject(this.value)" style="padding: 0.5rem; border-radius: 4px; border: 1px solid #ccc; min-width: 220px; font-size: 0.95rem;">
-            <option value="all" {% if not selected_subject %}selected{% endif %}>All Subjects (Grid Entry)</option>
-            {% for sub in all_class_subjects %}
-            <option value="{{ sub.id }}" {% if selected_subject.id == sub.id %}selected{% endif %}>
-                {{ sub.name }} {% if sub.subject_type == 'hadiya' %}(Hadiya){% endif %}
-            </option>
-            {% endfor %}
-        </select>
-    </div>
-    
-    <div class="button-group" style="display: flex; gap: 0.5rem; align-items: center;">
-        <a href="{% url 'students:mark_bulk_import_template' exam_type.id %}?grade_id={{ grade_id }}{% if division_id %}&amp;division_id={{ division_id }}{% endif %}{% if selected_subject %}&amp;subject_id={{ selected_subject.id }}{% endif %}" class="btn" style="background-color: #34495e; color: white; display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.9rem; padding: 0.5rem 1rem; text-decoration: none; border-radius: 4px; font-weight: 500; margin: 0;">
-            📥 Download Template
-        </a>
-        <button type="button" onclick="document.getElementById('excel_upload_modal').style.display='flex'" class="btn btn-warning" style="display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.9rem; padding: 0.5rem 1rem; margin: 0; border-radius: 4px; font-weight: 500;">
-            📤 Upload Excel Marks
-        </button>
+
+    <div class="card filter-bar" style="margin-bottom: 0; background-color: #f8f9fa; padding: 0.9rem 1rem; border-radius: 8px; border: 1px solid #dee2e6;">
+        <div class="select-wrapper" style="display: flex; align-items: center; gap: 0.5rem;">
+            <label for="subject_filter" style="font-weight: bold; color: #2c3e50; margin: 0; white-space: nowrap; font-size: 0.88rem;">Entry Option:</label>
+            <select id="subject_filter" onchange="filterSubject(this.value)" style="padding: 0.45rem; border-radius: 4px; border: 1px solid #ccc; flex: 1; min-width: 0; font-size: 0.9rem;">
+                <option value="all" {% if not selected_subject %}selected{% endif %}>All Subjects (Grid Entry)</option>
+                {% for sub in all_class_subjects %}
+                <option value="{{ sub.id }}" {% if selected_subject.id == sub.id %}selected{% endif %}>
+                    {{ sub.name }} {% if sub.subject_type == 'hadiya' %}(Hadiya){% endif %}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="button-group" style="display: flex; gap: 0.5rem; align-items: center;">
+            <a href="{% url 'students:mark_bulk_import_template' exam_type.id %}?grade_id={{ grade_id }}{% if division_id %}&amp;division_id={{ division_id }}{% endif %}{% if selected_subject %}&amp;subject_id={{ selected_subject.id }}{% endif %}" class="btn" style="background-color: #34495e; color: white; display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; font-size: 0.82rem; padding: 0.45rem 0.75rem; text-decoration: none; border-radius: 4px; font-weight: 500; margin: 0; flex: 1;">
+                📥 Download Template
+            </a>
+            <button type="button" onclick="document.getElementById('excel_upload_modal').style.display='flex'" class="btn btn-warning" style="display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; font-size: 0.82rem; padding: 0.45rem 0.75rem; margin: 0; border-radius: 4px; font-weight: 500; flex: 1;">
+                📤 Upload Excel Marks
+            </button>
+        </div>
     </div>
 </div>
-    
-    <script>
-        function filterSubject(subjectId) {
-            let url = new URL(window.location.href);
-            if (subjectId === 'all') {
-                url.searchParams.delete('subject_id');
-            } else {
-                url.searchParams.set('subject_id', subjectId);
-            }
-            window.location.href = url.toString();
+
+<script>
+    function filterSubject(subjectId) {
+        let url = new URL(window.location.href);
+        if (subjectId === 'all') {
+            url.searchParams.delete('subject_id');
+        } else {
+            url.searchParams.set('subject_id', subjectId);
         }
-    </script>
-</div>
+        window.location.href = url.toString();
+    }
+</script>
 
 <div class="card">
     <form method="post">
         {% csrf_token %}
         
         <div class="meta-form-row">
-            <div class="form-group" style="margin-bottom: 0;">
-                <label style="font-weight: bold; margin-bottom: 0.5rem; display: block;">Exam Date</label>
-                <input type="date" name="exam_date" value="{% now 'Y-m-d' %}" style="padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; width: 100%;">
+            <div class="form-group" style="margin-bottom: 0; min-width: 0;">
+                <label style="font-weight: bold; margin-bottom: 0.35rem; display: block; font-size: 0.85rem;">Exam Date</label>
+                <input type="date" name="exam_date" value="{% now 'Y-m-d' %}" style="padding: 0.48rem 0.5rem; border: 1px solid #ccc; border-radius: 4px; width: 100%; min-width: 0;">
             </div>
-            <div class="form-group" style="margin-bottom: 0;">
-                <label style="font-weight: bold; margin-bottom: 0.5rem; display: block;">Entered By</label>
-                <input type="text" name="entered_by" value="{% if default_entered_by %}{{ default_entered_by }}{% else %}{{ request.user.get_full_name }}{% endif %}" placeholder="Your full name" style="padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; width: 100%;">
+            <div class="form-group" style="margin-bottom: 0; min-width: 0;">
+                <label style="font-weight: bold; margin-bottom: 0.35rem; display: block; font-size: 0.85rem;">Entered By</label>
+                <input type="text" name="entered_by" value="{% if default_entered_by %}{{ default_entered_by }}{% else %}{{ request.user.get_full_name }}{% endif %}" placeholder="Your full name" style="padding: 0.48rem 0.5rem; border: 1px solid #ccc; border-radius: 4px; width: 100%; min-width: 0;">
             </div>
-            <div class="form-group" style="margin-bottom: 0; display: flex; align-items: flex-end;">
-                 <button type="submit" class="btn btn-success" style="padding: 0.6rem 1.5rem; font-size: 1.1rem; width: 100%; margin: 0;">
-                    💾 Save All Marks
-                </button>
+            <div class="form-group" style="margin-bottom: 0; min-width: 0;">
+                <label for="student_search_input" style="font-weight: bold; margin-bottom: 0.35rem; display: flex; justify-content: space-between; align-items: center; gap: 0.25rem; font-size: 0.85rem;">
+                    <span>Search Student</span>
+                    <span id="student_search_count" style="font-size: 0.72rem; font-weight: 700; color: #4f46e5;">({{ students|length }}/{{ students|length }})</span>
+                </label>
+                <div style="position: relative; display: flex; align-items: center; width: 100%;">
+                    <i class="fa-solid fa-magnifying-glass search-icon-left" style="position: absolute; left: 9px; color: #64748b; font-size: 0.8rem; pointer-events: none;"></i>
+                    <input type="text"
+                           id="student_search_input"
+                           placeholder="Name or ID..."
+                           autocomplete="off"
+                           style="width: 100%; min-width: 0; padding: 0.48rem 1.8rem 0.48rem 1.85rem; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 0.9rem; background: #ffffff; color: #0f172a;">
+                    <button type="button"
+                            id="student_search_clear"
+                            title="Clear search"
+                            style="display: none; position: absolute; right: 6px; background: #e2e8f0; color: #475569; border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 0.7rem; font-weight: bold; cursor: pointer; align-items: center; justify-content: center; padding: 0; line-height: 1;">
+                        ✕
+                    </button>
+                </div>
             </div>
         </div>
         
         {% if subjects and students %}
-
-        <!-- Instant Student Search Bar (Desktop & Mobile) -->
-        <div class="student-search-bar" style="margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; background: #f8fafc; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid #cbd5e1;">
-            <div style="position: relative; flex: 1; min-width: 220px; display: flex; align-items: center;">
-                <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; color: #64748b; font-size: 0.9rem; pointer-events: none;"></i>
-                <input type="text"
-                       id="student_search_input"
-                       placeholder="Search student by name or ID..."
-                       autocomplete="off"
-                       style="width: 100%; padding: 0.55rem 2.2rem 0.55rem 2.2rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; background: #ffffff; color: #0f172a;">
-                <button type="button"
-                        id="student_search_clear"
-                        title="Clear search"
-                        style="display: none; position: absolute; right: 8px; background: #e2e8f0; color: #475569; border: none; border-radius: 50%; width: 22px; height: 22px; font-size: 0.75rem; font-weight: bold; cursor: pointer; align-items: center; justify-content: center; padding: 0; line-height: 1;">
-                    ✕
-                </button>
-            </div>
-            <div id="student_search_count" style="font-size: 0.85rem; font-weight: 700; color: #475569; white-space: nowrap;">
-                Showing {{ students|length }} of {{ students|length }} student(s)
-            </div>
-        </div>
         
         <!-- Mobile Max Marks Editor - displayed only on mobile -->
         <div class="mobile-max-marks-card">
@@ -336,16 +333,39 @@
         border-right: 2px solid #bdc3c7;
     }
 
+    /* Top Info Card + Entry Options Bar in Same Row (All Devices) */
+    .top-info-entry-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+        align-items: stretch;
+    }
+
+    .top-info-entry-row .card {
+        margin-bottom: 0 !important;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .top-info-entry-row .filter-bar {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 0.65rem;
+    }
+
     /* Responsive Grid and layouts */
     .meta-form-row {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 1.25rem;
-        margin-bottom: 1.5rem;
+        gap: 0.85rem;
+        margin-bottom: 1.25rem;
         background-color: #f8f9fa;
-        padding: 1.25rem;
+        padding: 0.9rem 1rem;
         border-radius: 8px;
         border: 1px solid #dee2e6;
+        align-items: end;
     }
 
     .info-card-content {
@@ -353,7 +373,8 @@
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
-        gap: 1rem;
+        gap: 0.65rem;
+        height: 100%;
     }
 
     /* Mobile responsiveness settings */
@@ -371,73 +392,152 @@
         .header-container {
             flex-direction: column;
             align-items: stretch !important;
-            margin-bottom: 1.5rem !important;
+            margin-bottom: 1rem !important;
+            gap: 0.6rem !important;
         }
         .header-container h1 {
-            font-size: 1.4rem;
+            font-size: 1.25rem;
             text-align: center;
-            margin-bottom: 0.5rem;
+            margin-bottom: 0;
         }
+        /* Mobile Viewport: 3 buttons in a row */
         .header-container .button-group {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-            width: 100%;
+            display: grid !important;
+            grid-template-columns: repeat(3, 1fr) !important;
+            gap: 0.35rem !important;
+            width: 100% !important;
         }
         .header-container .button-group .btn {
-            flex: 1;
+            width: 100% !important;
             margin: 0 !important;
-            padding: 0.5rem 0.25rem !important;
-            font-size: 0.8rem !important;
-            text-align: center;
+            padding: 0.45rem 0.2rem !important;
+            font-size: 0.72rem !important;
+            text-align: center !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 0.2rem !important;
+            min-width: 0 !important;
         }
 
+        /* Info Card + Entry Options Bar stay in same row on mobile */
+        .top-info-entry-row {
+            grid-template-columns: 1fr 1fr !important;
+            gap: 0.45rem !important;
+            margin-bottom: 0.85rem !important;
+        }
+        .top-info-entry-row .info-card,
+        .top-info-entry-row .filter-bar {
+            padding: 0.55rem !important;
+            gap: 0.45rem !important;
+        }
         .info-card-content {
             flex-direction: column;
-            align-items: stretch;
-            text-align: center;
-            gap: 0.75rem;
+            align-items: flex-start;
+            text-align: left;
+            gap: 0.35rem;
+        }
+        .info-card-content h3 {
+            font-size: 0.8rem !important;
+            margin-bottom: 0.15rem !important;
+            line-height: 1.2;
+            word-break: break-word;
+        }
+        .info-card-content h4 {
+            font-size: 0.72rem !important;
+            line-height: 1.2;
         }
         .info-card-content .badge-container {
-            text-align: center !important;
+            align-items: flex-start !important;
+            text-align: left !important;
+            width: 100%;
+            gap: 0.25rem !important;
+        }
+        .info-card-content .info-count-badge {
+            font-size: 0.66rem !important;
+            padding: 0.2rem 0.4rem !important;
+            width: 100%;
+            text-align: center;
+        }
+        #auto_save_status_badge {
+            font-size: 0.64rem !important;
+            padding: 0.2rem 0.35rem !important;
+            width: 100%;
+            justify-content: center;
         }
 
-        .filter-bar {
-            display: flex;
+        .filter-bar .select-wrapper {
             flex-direction: column;
             align-items: stretch !important;
-            gap: 1rem;
-            padding: 1rem !important;
+            gap: 0.25rem !important;
         }
-        .filter-bar .select-wrapper {
-            display: flex;
-            flex-direction: column;
-            gap: 0.5rem;
+        .filter-bar .select-wrapper label {
+            font-size: 0.72rem !important;
         }
         .filter-bar select {
             width: 100% !important;
+            font-size: 0.75rem !important;
+            padding: 0.35rem 0.25rem !important;
         }
         .filter-bar .button-group {
             display: flex;
-            gap: 0.5rem;
+            flex-direction: column;
+            gap: 0.3rem !important;
             width: 100%;
         }
-        .filter-bar .button-group a, .filter-bar .button-group button {
-            flex: 1;
+        .filter-bar .button-group a,
+        .filter-bar .button-group button {
+            width: 100%;
             text-align: center;
             justify-content: center;
-            font-size: 0.8rem !important;
-            padding: 0.5rem 0.25rem !important;
+            font-size: 0.68rem !important;
+            padding: 0.35rem 0.25rem !important;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
+        /* Exam Date, Entered By, Search stay in same row on mobile */
         .meta-form-row {
-            grid-template-columns: 1fr;
-            gap: 1rem;
-            padding: 1rem;
+            grid-template-columns: repeat(3, 1fr) !important;
+            gap: 0.35rem !important;
+            padding: 0.55rem !important;
+            margin-bottom: 0.9rem !important;
+        }
+        .meta-form-row label {
+            font-size: 0.68rem !important;
+            margin-bottom: 0.2rem !important;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .meta-form-row input {
+            font-size: 0.75rem !important;
+            padding: 0.38rem 0.3rem !important;
+        }
+        .meta-form-row #student_search_input {
+            padding-left: 1.4rem !important;
+            padding-right: 1.35rem !important;
+        }
+        .meta-form-row .search-icon-left {
+            left: 6px !important;
+            font-size: 0.68rem !important;
+        }
+        .meta-form-row #student_search_count {
+            font-size: 0.62rem !important;
         }
 
         .desktop-table-wrapper {
             display: none;
+        }
+        .desktop-submit-container {
+            display: none !important;
+        }
+        .mobile-submit-container {
+            display: block !important;
         }
         .mobile-max-marks-card {
             display: block;
@@ -644,7 +744,7 @@
                     mobileEmptyCard.style.display = visibleCount === 0 ? 'block' : 'none';
                 }
                 if (searchCount) {
-                    searchCount.textContent = `Showing ${visibleCount} of ${totalStudents} student(s)`;
+                    searchCount.textContent = `(${visibleCount}/${totalStudents})`;
                 }
             }
 

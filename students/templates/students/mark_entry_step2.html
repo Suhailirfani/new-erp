@@ -6,7 +6,7 @@
 {% block content %}
 <div class="header-container" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
     <h1>Mark Entry - Step 2: Select Class</h1>
-    <div style="display: flex; gap: 0.5rem;">
+    <div class="button-group" style="display: flex; gap: 0.5rem;">
         <a href="{% url 'students:examination_dashboard' %}" class="btn btn-secondary">
             <i class="fa-solid fa-arrow-left"></i> Dashboard
         </a>
@@ -14,6 +14,14 @@
         <a href="{% url 'students:mark_entry_list' %}" class="btn">View Existing Marks</a>
     </div>
 </div>
+<style>
+    @media (max-width: 768px) {
+        .header-container { flex-direction: column; align-items: stretch !important; gap: 0.6rem !important; margin-bottom: 1.25rem !important; }
+        .header-container h1 { font-size: 1.25rem; text-align: center; margin-bottom: 0; }
+        .header-container .button-group { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 0.35rem !important; width: 100% !important; }
+        .header-container .button-group .btn { width: 100% !important; margin: 0 !important; padding: 0.45rem 0.2rem !important; font-size: 0.72rem !important; text-align: center !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+    }
+</style>
 
 <div class="card" style="background-color: #e7f3ff; border-left: 4px solid #2196F3; margin-bottom: 2rem;">
     <h3 style="margin-top: 0;">📝 Exam: {{ exam_type.name }}</h3>
