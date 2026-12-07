@@ -24,24 +24,24 @@
     </ol>
 </div>
 
-<div class="row" style="display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 1rem;">
+<div class="exam-cards-grid">
     {% if exam_types %}
         {% for exam_type in exam_types %}
-        <div class="card" style="flex: 1 1 300px; padding: 1.5rem; text-align: center; border-top: 4px solid #3498db; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer;" 
-             onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 10px 20px rgba(0,0,0,0.1)'"
-             onmouseout="this.style.transform='none'; this.style.boxShadow='0 2px 5px rgba(0,0,0,0.05)'"
+        <div class="card exam-card"
              onclick="window.location.href='{% url 'students:mark_entry_step2' exam_type.id %}'">
-            <h2 style="margin-top: 0; color: #2c3e50;">{{ exam_type.name }}</h2>
-            {% if exam_type.description %}
-            <p style="color: #7f8c8d; margin-bottom: 1.5rem;">{{ exam_type.description }}</p>
-            {% else %}
-            <p style="color: #7f8c8d; margin-bottom: 1.5rem;">Click to proceed with this exam type</p>
-            {% endif %}
-            <span class="btn btn-primary" style="display: inline-block;">Select &rarr;</span>
+            <div class="exam-card-info">
+                <h2 class="exam-card-title">{{ exam_type.name }}</h2>
+                {% if exam_type.description %}
+                <p class="exam-card-desc">{{ exam_type.description }}</p>
+                {% else %}
+                <p class="exam-card-desc">Click to proceed with this exam type</p>
+                {% endif %}
+            </div>
+            <span class="btn btn-primary exam-card-btn">Select &rarr;</span>
         </div>
         {% endfor %}
     {% else %}
-        <div class="card" style="width: 100%; text-align: center; padding: 3rem;">
+        <div class="card" style="grid-column: 1 / -1; width: 100%; text-align: center; padding: 3rem;">
             <div style="font-size: 3rem; margin-bottom: 1rem;">⚠️</div>
             <h2>No Exam Types Found</h2>
             <p>You must create at least one Exam Type first.</p>
@@ -49,4 +49,113 @@
         </div>
     {% endif %}
 </div>
+
+<style>
+    /* Desktop: ~25% smaller compact exam cards */
+    .exam-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+        gap: 1.05rem;
+        margin-top: 0.85rem;
+    }
+
+    .exam-card {
+        padding: 1.1rem 1rem !important;
+        margin-bottom: 0 !important;
+        text-align: center;
+        border-top: 3px solid #3498db;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+
+    .exam-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+    }
+
+    .exam-card-info {
+        width: 100%;
+    }
+
+    .exam-card-title {
+        margin: 0 0 0.45rem 0;
+        color: #2c3e50;
+        font-size: 1.12rem;
+        line-height: 1.25;
+        font-weight: 700;
+    }
+
+    .exam-card-desc {
+        color: #7f8c8d;
+        margin: 0 0 0.95rem 0;
+        font-size: 0.82rem;
+        line-height: 1.35;
+    }
+
+    .exam-card-btn {
+        display: inline-block;
+        padding: 0.4rem 0.95rem !important;
+        font-size: 0.82rem !important;
+        margin: 0 !important;
+        white-space: nowrap;
+    }
+
+    /* Mobile: horizontal bars arranged vertically */
+    @media (max-width: 768px) {
+        .exam-cards-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+            margin-top: 0.75rem;
+        }
+
+        .exam-card {
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: center;
+            text-align: left;
+            padding: 0.7rem 0.9rem !important;
+            border-top: 1px solid #e2e8f0;
+            border-left: 4px solid #3498db;
+            border-radius: 10px;
+            gap: 0.75rem;
+        }
+
+        .exam-card:hover {
+            transform: none;
+        }
+
+        .exam-card-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .exam-card-title {
+            font-size: 0.94rem;
+            margin: 0 0 0.15rem 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .exam-card-desc {
+            font-size: 0.74rem;
+            margin: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .exam-card-btn {
+            flex-shrink: 0;
+            padding: 0.38rem 0.75rem !important;
+            font-size: 0.76rem !important;
+        }
+    }
+</style>
 {% endblock %}
