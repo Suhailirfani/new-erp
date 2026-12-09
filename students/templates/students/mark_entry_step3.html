@@ -25,11 +25,11 @@
                     {% if division_name %} - {{ division_name }}{% endif %}
                 </h4>
             </div>
-            <div class="badge-container" style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.35rem;">
-                <span class="info-count-badge" style="background-color: #d4edda; padding: 0.35rem 0.75rem; border-radius: 4px; font-weight: bold; color: #155724; display: inline-block; font-size: 0.82rem;">
+            <div class="badge-container" style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.35rem; min-width: 0; max-width: 100%;">
+                <span class="info-count-badge" style="background-color: #d4edda; padding: 0.35rem 0.75rem; border-radius: 4px; font-weight: bold; color: #155724; display: inline-block; font-size: 0.82rem; white-space: nowrap;">
                     {{ students|length }} Student(s) | {{ subjects|length }} Subject(s)
                 </span>
-                <div id="auto_save_status_badge" style="font-weight: 600; font-size: 0.78rem; color: #16a34a; padding: 0.25rem 0.6rem; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.3rem;">
+                <div id="auto_save_status_badge" style="font-weight: 600; font-size: 0.78rem; color: #16a34a; padding: 0.25rem 0.6rem; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; height: 26px; line-height: 17px; box-sizing: border-box;">
                     ⚡ Auto-Save Enabled
                 </div>
             </div>
@@ -311,13 +311,25 @@
 </div>
 
 <style>
-    /* Disable all animations and transitions on the mark entry page for normal, instant data entry */
+    /* Prevent ANY layout shift, scroll-anchor jump, or transform jump on Mark Entry page */
+    html, body, .main-workspace, .container, .card, form,
+    .desktop-table-wrapper, .mobile-cards-wrapper, .student-mobile-card,
+    table, tbody, tbody tr {
+        overflow-anchor: none !important;
+    }
+
     *, *::before, *::after {
         transition: none !important;
         animation: none !important;
     }
 
-    input, select, textarea, button {
+    .card, .card:hover, .card:active,
+    .student-mobile-card, .student-mobile-card:hover, .student-mobile-card:active,
+    tbody tr, tbody tr:hover, tbody tr:active,
+    input, input:focus, input:active,
+    select, select:focus, select:active,
+    textarea, textarea:focus,
+    button, button:hover, button:active {
         transition: none !important;
         animation: none !important;
         transform: none !important;
@@ -409,7 +421,7 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         gap: 0.65rem;
         height: 100%;
     }
@@ -501,9 +513,15 @@
         }
         #auto_save_status_badge {
             font-size: 0.64rem !important;
-            padding: 0.2rem 0.35rem !important;
-            width: 100%;
-            justify-content: center;
+            padding: 0.18rem 0.35rem !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            height: 22px !important;
+            line-height: 15px !important;
+            text-align: center !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
         }
 
         .filter-bar .select-wrapper {
@@ -681,7 +699,7 @@
             const enteredByInput = document.querySelector('input[name="entered_by"]');
             const enteredBy = enteredByInput ? enteredByInput.value : '';
 
-            updateAutoSaveStatus(`Saving mark for ${studentName}...`, '#475569');
+            updateAutoSaveStatus(`Saving...`, '#475569', `Saving mark for ${studentName}...`);
 
             const formData = new FormData();
             formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
@@ -703,25 +721,29 @@
             .then(res => res.json())
             .then(data => {
                 if (data.status === 'success') {
-                    const msg = data.action === 'deleted' 
-                        ? `Cleared ${studentName} (${subjectName})` 
+                    const shortMsg = data.action === 'deleted'
+                        ? `✓ Cleared`
+                        : `✓ Saved: ${data.marks_obtained}/${data.max_marks}`;
+                    const fullMsg = data.action === 'deleted'
+                        ? `Cleared ${studentName} (${subjectName})`
                         : `Saved ${studentName}: ${subjectName} = ${data.marks_obtained}/${data.max_marks}`;
-                    updateAutoSaveStatus(`✓ ${msg}`, '#16a34a');
+                    updateAutoSaveStatus(shortMsg, '#16a34a', fullMsg);
                 } else {
-                    updateAutoSaveStatus(`✕ ${data.message || 'Error saving mark'}`, '#dc2626');
+                    updateAutoSaveStatus(`✕ Error saving`, '#dc2626', data.message || 'Error saving mark');
                 }
             })
             .catch(err => {
-                updateAutoSaveStatus('✕ Connection error: Mark not saved', '#dc2626');
+                updateAutoSaveStatus('✕ Connection error', '#dc2626', 'Connection error: Mark not saved');
             });
         }, 500);
     }
 
-    function updateAutoSaveStatus(text, color) {
+    function updateAutoSaveStatus(text, color, fullTitle) {
         const badge = document.getElementById('auto_save_status_badge');
         if (badge) {
-            badge.innerText = text;
+            badge.textContent = text;
             badge.style.color = color;
+            if (fullTitle) badge.title = fullTitle;
         }
     }
 
